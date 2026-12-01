@@ -88,6 +88,16 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 
 每个 task 控制在改 1–2 个文件。增量阶段（Bug 修复、新增 Tool/端点）直接改代码并补测试，不必走 Spec-Kit 全流程。
 
+### 开发循环
+
+设计见 [docs/loop/LoopEngineering.md](docs/loop/LoopEngineering.md)。
+
+- **开工先读、收工更新** [docs/loop/STATE.md](docs/loop/STATE.md)：进度、在途工作、决策、踩过的坑。
+- Story 用 `/story-loop US-N` 推进，改站点用 `/site-loop`。
+- 每个 task 结束跑 `scripts/verify.sh --fast`（宪章守卫，秒级）；Story 结束跑全量 `scripts/verify.sh`，再让 `kuul-reviewer` subagent 独立审查。
+- 每个 task 最多修 3 次，超出就停下来问人。不能为了变绿放宽测试或守卫。
+- 提交、打 tag、push、开 PR 都要等用户明确同意。
+
 ## 构建与测试
 
 用仓库自带的 Maven Wrapper（Maven 3.9.16），不需要本机装 Maven。需要 JDK 21+，本机 JDK 在 `~/Tools/Language/JVM/`，构建前设置 `JAVA_HOME`：
