@@ -75,6 +75,7 @@ settings:
 ```yaml
 github:
   transport: stdio                   # stdio | http
+  protocol: auto                     # auto（默认）| 2026-07-28 | 2025-11-25；auto 先用新版，不支持时退回旧版
   command: npx
   args: [-y, "@modelcontextprotocol/server-github"]
   env: { GITHUB_TOKEN: ${GITHUB_TOKEN} }

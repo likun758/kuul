@@ -119,7 +119,7 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 工程约定：
 
 - groupId `io.kuul`，包名 `io.kuul.<模块名>`；版本统一在根 `pom.xml` 管理，子模块不写版本号。
-- 父 POM 继承 `spring-boot-starter-parent` 4.0.10；Spring AI 2.0.3、MCP SDK 2.1.0 通过 BOM 导入。
+- 父 POM 继承 `spring-boot-starter-parent` 4.0.10；Spring AI 2.0.3、MCP SDK 2.2.0 通过 BOM 导入。
 - 入口：`kuul-cli` 的 `io.kuul.cli.KuulCommand.main` 可独立运行（shade 出 `-exec.jar`，只含轻命令）；`kuul.jar` 的入口 `io.kuul.boot.KuulMain` 委托给 `KuulCommand.execute`，重命令再启动 `KuulApplication`（Spring）。`kuul-cli` 不能依赖 `kuul-boot`。
 - fat JAR 使用 `PropertiesLauncher`（ZIP layout），以便通过 `loader.path` 加载 `.kuul/plugins/` 下的 JAR。
 - 只用非 starter 的 Spring AI 模块（如 `spring-ai-openai`），不引入 Spring AI 的自动配置，Provider 由 `ProviderRegistry` 用代码创建（C6）。
@@ -139,7 +139,7 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 ## 注意事项
 
 - 训练数据多以 Spring Boot 3 / Spring AI 1.x 为主，写 Boot 4 / Spring AI 2.x 时先查官方文档，不要凭记忆写 API。编译错误往往说明用了旧 API。
-- MCP 以 2026-07-28 版规范为基线，MCP 相关代码收敛在 `McpClientService`。
+- MCP 以 2026-07-28 版规范为基线（SDK 2.2.0 的 `io.modelcontextprotocol.modern` 客户端），同时用旧客户端（`io.modelcontextprotocol.client`）兼容 2025-11-25 及以前的 Server；MCP 相关代码收敛在 `McpClientService`。
 
 ## 项目官网（site/）
 

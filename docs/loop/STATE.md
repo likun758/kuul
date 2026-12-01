@@ -44,10 +44,10 @@
 | 2026-12-01 | REST 信任调用方传入的 `userId`；审计同时记 `actor`（Key）和 `user_id` | API Key 代表受信的集成系统；按 Key 限制用户属于扩展阶段 RBAC |
 | 2026-12-01 | HTTPS：内置 TLS 可选开启 + 文档给反向代理示例 | 单进程"装好就跑"，又不强迫部署 Nginx |
 | 2026-12-01 | 性能指标 US-5 必须压测出报告，未达标不阻塞发布 | 与需求分析 §6 一致；5 个 Demo 仍是硬条件 |
+| 2026-12-01 | MCP SDK 升级到 2.2.0，以 2026-07-28 为基线；`McpClientService` 内含新、旧两套客户端，`protocol: auto` 自动回退 | 2.2.0 的 `modern` 客户端支持 2026-07-28，但不兼容旧版 Server；现存 Server 多为旧版。在 Boot 锁定的 reactor 3.8.9 下重编译 SDK 源码通过（research R2） |
 
 ## 待人决定
 
-- MCP 基线：`CLAUDE.md` 写 2026-07-28 版规范，但 MCP Java SDK 2.1.0 最高支持 2025-11-25（research R2）。US-4 开工前决定改文档还是升级 SDK。
 
 - 架构图是白底，暗色模式下不协调。是否要做暗色版本？
 - 是否给仓库开启分支保护（要求 CI 通过才能合并）？
@@ -59,6 +59,7 @@
 
 - **本机没有系统 Java**：构建前设置 `JAVA_HOME=~/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home`，并用 `./mvnw`。
 - **Boot 4 / Spring AI 2.x 的 API 和训练数据不同**：先查官方文档再写；编译报错往往说明用了旧 API。
+- **MCP SDK 2.2.0 有两套 API**：`io.modelcontextprotocol.client`（旧版，最高 2025-11-25）和 `io.modelcontextprotocol.modern.client`（2026-07-28）。只看 `ProtocolVersions` 会误判 SDK 不支持新规范。
 - **核对 API 最可靠的办法是读本机 Maven 仓库里的 jar / sources jar**（`javap`、解压源码）。例：Spring AI 2.0.3 已没有 `internalToolExecutionEnabled`；全项目是 Jackson 3（`tools.jackson.*`）。
 - **parent POM 已经绑定了 `repackage`**：子模块再声明一次会执行两遍。
 - **CSS 优先级**：入场动画的 `.motion .reveal.in` 盖掉了 `.card:hover`。悬停、动画这类问题只有在浏览器里实际操作才能发现，构建通过不代表效果正确。

@@ -7,12 +7,11 @@
 **Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
 > [!NOTE]
-> 规划中发现的两个闸门已处理（2026-12-01）：
+> 规划中发现的三个问题已处理（2026-12-01）：
 > 1. **宪章 IV / C4**：Spring AI 2.0.3 已删除 `internalToolExecutionEnabled`（[research.md](research.md) R1）。宪章已修订到 v1.1.0，
 >    `CLAUDE.md`、技术方案 D2、`verify.sh` 的 C4 守卫同步更新。
 > 2. **设计文档同步 spec 澄清**：技术方案 §5 / §7 / §8 / §9.1、需求分析 §3.3 和官网对应页面已按澄清 Q1、Q3、Q4 修改。
->
-> 仍待确认（不阻塞 US-1 ~ US-3）：MCP 基线版本（[research.md](research.md) R2），US-4 开工前确认。
+> 3. **MCP 基线**：升级到 MCP SDK 2.2.0，以 2026-07-28 为基线并兼容旧版 Server（[research.md](research.md) R2）。
 
 ## Summary
 
@@ -26,7 +25,7 @@
 **Language/Version**: Java 21（CI 同时跑 21 / 25），虚拟线程；Maven Wrapper 3.9.16
 
 **Primary Dependencies**: Spring Boot 4.0.10（`spring-boot-starter-webmvc`，Jackson 3）；Spring AI 2.0.3（仅 `spring-ai-openai`、`spring-ai-model`，非 starter）；
-MCP Java SDK 2.1.0（`mcp` + `mcp-json-jackson3`）；Picocli 4.7.7；networknt json-schema-validator 3.0.6；SLF4J + Logback（JSON 输出）
+MCP Java SDK 2.2.0（`mcp` + `mcp-json-jackson3`；新、旧两套客户端，以 2026-07-28 为基线）；Picocli 4.7.7；networknt json-schema-validator 3.0.8；SLF4J + Logback（JSON 输出）
 
 **Storage**: SQLite 3.50（xerial sqlite-jdbc，WAL + 单写线程）+ Spring `JdbcClient` + Flyway 11.14.1（编程式迁移）；
 文件：Profile / Bootstrap / Skill / `MEMORY.md` / MCP 配置；审计：按天 JSONL
@@ -61,7 +60,7 @@ MCP Java SDK 2.1.0（`mcp` + `mcp-json-jackson3`）；Picocli 4.7.7；networknt 
 | VIII 测试先行（C8） | 每个 task 先写失败测试；`ScriptedProvider` + WireMock + stdio MCP 测试 Server；每 Story 一个 Demo E2E；不调用真实模型 | ✅ | ✅ |
 | 设计漂移规则 | 澄清 Q1 / Q3 / Q4 已同步到技术方案 §5、§7、§8、§9.1 和需求分析 §3.3 | ⚠️ | ✅ |
 
-**结论**：全部通过。另有一项非阻塞确认：MCP 基线版本（[research R2](research.md)），US-4 前确认即可。
+**结论**：全部通过。
 
 ## Project Structure
 
@@ -122,7 +121,7 @@ kuul-boot/       KuulMain, KuulApplication, KuulConfiguration(手工组装 Bean)
 | US-1 | 无 | core, provider, governance(ConfigLoader), boot | 领域模型、`ProviderService`、`ProviderRegistry`、`DefinitionOnlyToolCallback`、`SecretResolver`、`LlmCallRecorder` 接口 + 内存实现 | WireMock 契约测试；真实 Key 冒烟（可跳过需注明） |
 | US-2 | US-1 | core(engine, ToolExecutor), governance(Policy/Audit/Redactor/ProfileLoader), tool(`http_get`, `write_file` + 文件 / 域名简化校验), channel, cli(`init`, `chat`) | ReAct 循环、六步管线骨架、内存版 Session + 会话锁、JSON 日志 + MDC trace_id | Demo 1 E2E + 审计 JSONL 有 `llm_call` / `tool_call` |
 | US-3 | US-2 | memory, core(PromptBuilder 接入) | `MemoryService`、`FileLongTermMemory`（按 profile/userKey 隔离）、`MemoryTools` | Demo 2 E2E（重启后） + 隔离用例 |
-| US-4 | US-2，可与 US-3 并行（**MCP 基线确认后开工**） | tool(file/shell/http 完整沙箱, MCP, plugin), core(ContextLoader 加载 SKILL.md), governance(通配符规则) | `SandboxCheckerImpl`、`McpClientService`（stdio → HTTP，重连）、`PluginToolScanner` | Demo 3 E2E + `SandboxBypassTest` |
+| US-4 | US-2，可与 US-3 并行 | tool(file/shell/http 完整沙箱, MCP, plugin), core(ContextLoader 加载 SKILL.md), governance(通配符规则) | `SandboxCheckerImpl`、`McpClientService`（新旧两套客户端 + `auto` 回退，stdio → HTTP，重连）、`PluginToolScanner` | Demo 3 E2E + `SandboxBypassTest` |
 | US-5 | US-1 ~ US-4 | storage, web, cli(全部命令), boot(TLS) | SQLite 存储替换内存实现、归档任务、10 端点、`ApiKeyFilter`、HTTPS、压测报告 | Demo 4、Demo 5 E2E；perf-report；新手 30 分钟 |
 
 每个 Story 的 AI 易错点见 `docs/init/AIProgrammingGuide.md` §4，`/speckit-tasks` 时写进对应 task 的注意事项。

@@ -49,7 +49,7 @@
 | 运行时 | JDK 21+（推荐 25 LTS），使用虚拟线程 |
 | 应用框架 | Spring Boot 4.0.x |
 | LLM 接入 | Spring AI 2.x：`ChatModel`、`@Tool` Schema 生成；国产模型走 OpenAI 兼容协议 |
-| MCP | 官方 MCP Java SDK（Client 端），支持 stdio 和 Streamable HTTP |
+| MCP | 官方 MCP Java SDK 2.2.0（Client 端），支持 stdio 和 Streamable HTTP；以 2026-07-28 版规范为基线，兼容 2025-11-25 及以前的 Server |
 | HTTP 服务 | Spring MVC + 虚拟线程 |
 | 命令行 | Picocli |
 | 配置解析 | Jackson YAML + JSON Schema 校验 |
@@ -246,6 +246,7 @@ crm:
     Authorization: "Bearer ${CRM_TOKEN}"
 ```
 
+- **协议版本**：SDK 2.2.0 有两套客户端，新客户端（`modern` 包）只连 2026-07-28 版 Server，旧客户端只连 2025-11-25 及以前的 Server，两者不会自动回退。`mcp_servers.yaml` 的 `protocol` 字段可取 `auto`（默认，先用新客户端，Server 不支持时退回旧客户端）、`2026-07-28` 或 `2025-11-25`。
 - **Server 不可用**：在日志里标记，并在后台按退避策略重连。不阻断启动，这个 Server 的工具暂时不注册。
 - **SKILL.md 不是 Tool**：它本质上是 prompt 的输入，所以由 `ContextLoader` 负责加载（见 9.2），不放在 Tool 模块。
   - frontmatter 遵循 Agent Skills 标准（`name`、`description`）；
@@ -494,6 +495,6 @@ settings:
 | Spring AI 2.x 的 API 还在演进 | Spring AI 只出现在 `kuul-provider` 和 `kuul-tool` 两个适配模块；升级时只改适配层 |
 | 各家模型的 Function Calling 行为不一致 | 每个 Provider 都必须通过同一套 ReAct 契约测试，才算支持 |
 | SQLite 写竞争 | 单写线程 + WAL；压测验证 100 个并发 Session |
-| MCP 规范和 SDK 在变化 | MCP 相关代码收敛在 `McpClientService`；以 2026-07-28 版规范为基线 |
+| MCP 规范和 SDK 在变化 | MCP 相关代码收敛在 `McpClientService`；以 2026-07-28 版规范为基线，同时兼容旧版 Server；SDK 计划在 2.3.0 支持同一端点双版本，届时再评估 |
 | 通过 Tool 输出进行提示注入 | Tool 输出用分隔标记包裹；默认拒绝 + 白名单限制破坏范围；高风险 Tool 必须显式授权 |
 | 应用层沙箱不是真正的隔离 | 采用 6.3 的加固措施；对外声明核心阶段不适合高敏感生产场景 |

@@ -33,23 +33,36 @@
   - 自定义一个 no-op `ToolCallingManager` 注入 `OpenAiChatModel.builder().toolCallingManager(...)`——可作为第四道保险，
     但 `ChatModel` 本身已不执行，收益有限；保留为可选项。
 
-## R2. MCP Java SDK 2.1.0 支持的最新协议版本是 2025-11-25
+## R2. MCP Java SDK 升级到 2.2.0，以 2026-07-28 为基线
 
-- **核对结果**：`io.modelcontextprotocol.spec.ProtocolVersions` 中最高为 `MCP_2025_11_25 = "2025-11-25"`，没有 `2026-07-28`。
-  客户端 API：`McpClient.sync(transport)`、`McpSyncClient.initialize() / listTools(cursor) / callTool(...) / closeGracefully()`；
-  传输：`StdioClientTransport` + `ServerParameters.builder(command).args(...).env(...)`、`HttpClientStreamableHttpTransport.builder(baseUri)`。
-  JSON 绑定为 `mcp-json-jackson3`（Jackson 3）。
-- **Decision**：以 SDK 2.1.0 实际协商的 2025-11-25 为实现基线；协议版本由 SDK 在 `initialize` 时与 Server 协商，kuul 不硬编码。
-  所有 MCP 代码收敛在 `McpClientService`，升级 SDK 时只改这一处。
-- **待人确认**：`CLAUDE.md` 写的"以 2026-07-28 版规范为基线"与 SDK 实际能力不符，需要改写为"以 MCP Java SDK 2.1.0 支持的最新版本为基线"
-  或升级 SDK。不阻塞 US-1 ~ US-3，在 US-4 开工前确认即可。
+- **核对结果**（2026-12-01，Maven Central + sources jar）：
+  - 最新正式版为 2.2.0（2026-11-16 发布）。它包含两套 API：
+    - 旧客户端 `io.modelcontextprotocol.client`：基于 `initialize` 握手，`ProtocolVersions` 最高 `2025-11-25`；
+      API 为 `McpClient.sync(transport)`、`McpSyncClient.initialize() / listTools(cursor) / callTool(...)`，
+      传输为 `StdioClientTransport`、`HttpClientStreamableHttpTransport`；
+    - 新客户端 `io.modelcontextprotocol.modern.client`：`McpSchema.LATEST_PROTOCOL_VERSION = "2026-07-28"`，无握手、无状态，
+      传输为 `StdioMcpClientTransport`、`HttpClientMcpTransport`。javadoc 写明"Builds clients for MCP 2026-07-28 servers"。
+  - 两套客户端**不会自动回退**；SDK 把"同一端点支持两个版本"排在 2.3.0 里程碑（java-sdk issue #1203，未发布）。
+  - 依赖兼容：2.2.0 声明 reactor-core 3.9.0-RC1，但 Boot 4.0.10 锁定 reactor 3.8.9。用 kuul-tool 的实际 classpath
+    （reactor 3.8.9、Jackson 3.1.8、jackson-annotations 2.21）重新编译 2.2.0 全部非 servlet 源码（198 个文件），**编译通过**，
+    没有用到 3.9 才有的 API。servlet 服务端传输是可选依赖，kuul 用不到。`./mvnw verify` 通过。
+- **Decision**：
+  - 升级到 MCP SDK 2.2.0（根 `pom.xml` 的 `mcp-sdk.version`）；基线为 2026-07-28 版规范。
+  - `McpClientService` 内部按 Server 选择客户端：`mcp_servers.yaml` 的 `protocol` 取 `auto`（默认）、`2026-07-28` 或 `2025-11-25`。
+    `auto` 先用新客户端发请求，Server 返回不支持的协议版本（`UnsupportedProtocolVersion`）或旧版错误时，退回旧客户端，并把结果缓存到下次重连。
+    回退的具体判定在 US-4 用两个测试 Server（新、旧各一个）验证后定稿。
+  - 两套客户端的差异只留在 `McpClientService` 内部，对外仍是 `KuulTool`。
+- **Alternatives considered**：
+  - 停在 2.1.0、把基线改成 2025-11-25：做不到 2026-07-28，否决；
+  - 只用新客户端：现存的 MCP Server（如 `@modelcontextprotocol/server-github`）大多还在旧版协议上，Demo 3 会受影响，否决；
+  - 等 2.3.0：时间不确定，且 US-4 可以先用 `auto` 回退满足需求。
 
 ## R3. JSON 生态统一在 Jackson 3
 
 - **核对结果**：Spring Boot 4.0.10 使用 Jackson 3（`tools.jackson.core:jackson-databind` 3.1.8）；
-  `com.networknt:json-schema-validator` 3.0.6 依赖 `tools.jackson.*`；MCP SDK 走 `mcp-json-jackson3`。
+  `com.networknt:json-schema-validator` 3.0.8（随 MCP SDK 2.2.0 传递引入）依赖 `tools.jackson.*`；MCP SDK 走 `mcp-json-jackson3`。
 - **Decision**：全项目只用 Jackson 3（`tools.jackson.*`）。YAML 用 `jackson-dataformat-yaml`（Jackson 3），
-  Profile / `kuul.yaml` / `mcp_servers.yaml` 的 Schema 校验用 networknt json-schema-validator 3.0.6（JSON Schema 2020-12）。
+  Profile / `kuul.yaml` / `mcp_servers.yaml` 的 Schema 校验用 networknt json-schema-validator 3.0.8（JSON Schema 2020-12，与 MCP SDK 共用同一版本）。
   `kuul-core` 只依赖 `jackson-databind`（Tool 参数是 `JsonNode`），不依赖 Spring。
 - **Alternatives considered**：Jackson 2（`com.fasterxml`）——会和 Boot 4、MCP SDK 产生两套 ObjectMapper，否决。
 

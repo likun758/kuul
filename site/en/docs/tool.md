@@ -55,7 +55,7 @@ crm:
     Authorization: "Bearer ${CRM_TOKEN}"
 ```
 
-- stdio and Streamable HTTP are supported, based on the MCP 2026-07-28 specification;
+- stdio and Streamable HTTP are supported, based on the MCP 2026-07-28 specification, with servers on 2025-11-25 or earlier still supported (`protocol: auto` falls back automatically);
 - Tool names are namespaced as `<server>.<tool>` (e.g. `github.list_pull_requests`) to avoid clashes; a Profile can grant a whole group with `github.*`;
 - If a server is unavailable, it is flagged in the logs and reconnected in the background with backoff. Startup isn't blocked; that server's tools are simply not registered yet.
 
