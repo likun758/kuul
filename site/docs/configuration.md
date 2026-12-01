@@ -24,6 +24,11 @@ sandbox:              # 全局上限，Profile 只能收窄
 
 server:
   port: 8080
+  tls:                   # 可选的内置 HTTPS，默认关闭
+    enabled: false
+    cert: ./certs/server.crt
+    key: ./certs/server.key
+    # 或 keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
 ```
 
 ## Profile

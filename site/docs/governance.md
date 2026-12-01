@@ -36,6 +36,7 @@ deny 规则和参数级约束放在扩展阶段。
 |---|---|
 | `trace_id` · `timestamp` | 串联同一次请求的链路，记录发生时间 |
 | `actor` | CLI 调用记操作系统用户，API 调用记 API Key 的 ID |
+| `user_id` | 终端用户：CLI 同 `actor`；REST 为调用方传入的 `userId` |
 | `tenant_id` | 1.0 固定为 `default`，为多租户预留 |
 | `profile` · `action` · `target` | 哪个 Agent、做了什么、对象是谁 |
 | `summary` · `outcome` | 脱敏后的参数摘要、结果状态 |

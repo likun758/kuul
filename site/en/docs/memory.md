@@ -7,12 +7,18 @@
 | Layer | 1.0 | Later |
 |---|---|---|
 | Session memory | Sessions are persisted; early turns are truncated when the context window is exceeded | Summarization |
-| Long-term memory | One `MEMORY.md`, injected every turn; keyword search via `save_memory` / `recall_memory` | Automatic extraction, vector search |
+| Long-term memory | One `MEMORY.md` per Profile and user, injected every turn; keyword search via `save_memory` / `recall_memory` | Automatic extraction, vector search |
 | Episodic memory | — | Decisions and outcomes recorded during tasks |
 
-## Long-term memory: one MEMORY.md
+## Long-term memory: one MEMORY.md per Profile and user
 
-`LongTermMemory` works on `.kuul/memory/MEMORY.md` with four methods:
+Long-term memory is isolated per **(Profile, user)** at `.kuul/memory/<profile>/<user>/MEMORY.md`. The same user doesn't see it from another agent, and another user doesn't see it from the same agent.
+
+- The user is the session's user: the OS user for the CLI; for REST, the `userId` the caller passes, or the API key ID if none is given.
+- The user ID becomes part of a path, so only letters, digits and `._@-` are allowed, 1–64 characters; anything else is rejected.
+- Isolation prevents cross-talk, not a malicious integrator: a system holding a valid API key is trusted.
+
+`LongTermMemory` has four methods:
 
 | Method | Behavior |
 |---|---|

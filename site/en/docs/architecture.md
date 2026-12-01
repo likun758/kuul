@@ -23,7 +23,7 @@ Two architectural principles:
 | # | Decision | Choice | Why |
 |---|---|---|---|
 | D1 | Agent engine | Our own ReAct loop | A controllable core whose behavior we can tune |
-| D2 | Spring AI boundary | Provider protocol conversion and `@Tool` schema generation only; **internal tool execution off** | Otherwise tools run twice and bypass kuul's policy and audit |
+| D2 | Spring AI boundary | Provider protocol conversion and `@Tool` schema generation only; **it never executes tools** | Otherwise tools run twice and bypass kuul's policy and audit |
 | D3 | Version line | Spring Boot 4 + Spring AI 2.x | Follow the mainline; most Chinese models speak the OpenAI protocol |
 | D4 | Execution model | Synchronous blocking + virtual threads | Straightforward code; thousands of concurrent I/O waits on one node |
 | D5 | Tool abstraction | One `KuulTool` interface | The engine doesn't care where a tool comes from; governance is written once |

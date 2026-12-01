@@ -35,7 +35,7 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 | C1 | JDK 21+（推荐 25）、Spring Boot 4.0.x、Spring AI 2.x；Maven 10 个模块；单个 fat JAR |
 | C2 | 范围只有五大能力 + 治理基线，扩展功能不进主体开发 |
 | C3 | ReAct 循环自己实现；`kuul-core` 不依赖 Spring AI，Spring AI 只出现在 `kuul-provider` 和 `kuul-tool` |
-| C4 | Spring AI 只用协议适配和 `@Tool` Schema 生成，**必须关闭内部工具执行**（`internalToolExecutionEnabled=false`） |
+| C4 | Spring AI 只用协议适配和 `@Tool` Schema 生成，**Tool 执行权只属于 `ToolExecutor`**：只调 `ChatModel.call`、不用 `ChatClient`，传给模型的只有 `DefinitionOnlyToolCallback`（2.0.3 已无 `internalToolExecutionEnabled`） |
 | C5 | 所有 Tool 调用都走 `ToolExecutor` 六步管线：默认拒绝、每次审计、不给任何 Tool 开捷径；密钥不落明文 |
 | C6 | Provider 用「名称 → 实例」显式映射，由 `ProviderRegistry` 按配置用代码创建，禁止按 Bean 类型扫描 |
 | C7 | 存储用 SQLite + `JdbcClient` + Flyway + `MEMORY.md`；不用 JPA、不用 `ddl-auto`、不引入向量库 |
@@ -126,7 +126,7 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 
 ## 提交前审查清单
 
-- [ ] Spring AI 的内部工具执行已关闭（C4）
+- [ ] 没有 `ChatClient`，传给模型的 Tool 只有 `DefinitionOnlyToolCallback`，契约测试断言 Spring AI 未执行任何 Tool（C4）
 - [ ] Provider 按名称显式映射，没有按 Bean 类型扫描（C6）
 - [ ] `kuul-core` 中没有 Spring AI 的 import（C3）
 - [ ] 每条 Tool 调用路径都经过 `PolicyGuard` 和审计（C5）

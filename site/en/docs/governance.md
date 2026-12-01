@@ -36,6 +36,7 @@ Deny rules and argument-level constraints come in later phases.
 |---|---|
 | `trace_id` · `timestamp` | Links everything in one request; when it happened |
 | `actor` | The OS user for CLI calls; the API key ID for API calls |
+| `user_id` | The end user: same as `actor` for the CLI; for REST, the `userId` the caller passes |
 | `tenant_id` | Always `default` in 1.0; reserved for multi-tenancy |
 | `profile` · `action` · `target` | Which agent, did what, to what |
 | `summary` · `outcome` | Redacted argument summary; result status |

@@ -47,7 +47,7 @@ chat(ProviderRequest) → ProviderResponse
 These types belong to `kuul-core`'s own domain model; the adapter layer converts them to and from Spring AI types. Spring AI types never leak into the engine, and the implementation can be swapped later.
 
 ::: warning Only half of Spring AI
-kuul uses Spring AI only for protocol conversion and `@Tool` JSON schema generation, and **turns off its internal tool execution** (`internalToolExecutionEnabled=false`). Otherwise tools would run twice and bypass kuul's policy and audit.
+kuul uses Spring AI only for protocol conversion and `@Tool` JSON schema generation, and **kuul alone executes tools**: it calls `ChatModel` directly, never `ChatClient`, and hands the model tool definitions only, never executable callbacks. Otherwise tools would run twice and bypass kuul's policy and audit.
 :::
 
 ## Cost transparency

@@ -61,18 +61,28 @@ for m in kuul-storage kuul-governance kuul-memory kuul-channel kuul-web kuul-cli
 done
 if [ -n "$others" ]; then bad "C3  Spring AI only in kuul-provider / kuul-tool" "$others"; else ok "C3  Spring AI only in kuul-provider / kuul-tool"; fi
 
-forbid "C4  internal tool execution is never switched on" \
-  'internalToolExecutionEnabled\(\s*true\s*\)|internal-tool-execution-enabled:\s*true' .
+# C4: Spring AI never executes tools. In Spring AI 2.0.3 ChatModel.call() does not run tools itself
+# (internalToolExecutionEnabled no longer exists); execution only happens through ChatClient advisors
+# or ToolCallingManager.executeToolCalls, so both are banned, and kuul-provider may only hand the model
+# definition-only callbacks.
+forbid "C4  no ChatClient (its advisors execute tools)" \
+  'import[[:space:]]+(static[[:space:]]+)?org\.springframework\.ai\.chat\.client\.|\bChatClient\b' .
 
-# If code builds Spring AI chat options, it must say internalToolExecutionEnabled(false) somewhere.
-if [ -n "$(src_grep 'ToolCallingChatOptions|OpenAiChatOptions' kuul-provider kuul-tool)" ]; then
-  if [ -n "$(src_grep 'internalToolExecutionEnabled\(\s*false\s*\)' kuul-provider kuul-tool)" ]; then
-    ok "C4  chat options set internalToolExecutionEnabled(false)"
+forbid "C4  Spring AI never runs tool calls" \
+  'executeToolCalls\(|internalToolExecutionEnabled' .
+
+forbid "C4  kuul-provider hands the model no executable callbacks" \
+  'MethodToolCallback|FunctionToolCallback|ToolCallbacks\.from|MethodToolCallbackProvider' kuul-provider
+
+# If kuul-provider passes tool callbacks to Spring AI, they must be the definition-only kind.
+if [ -n "$(src_grep 'toolCallbacks\(' kuul-provider)" ]; then
+  if [ -n "$(src_grep 'class[[:space:]]+DefinitionOnlyToolCallback' kuul-provider)" ]; then
+    ok "C4  tool callbacks handed to the model are DefinitionOnlyToolCallback"
   else
-    bad "C4  chat options set internalToolExecutionEnabled(false)" "Spring AI chat options are built but internal tool execution is never turned off."
+    bad "C4  tool callbacks handed to the model are DefinitionOnlyToolCallback" "kuul-provider passes toolCallbacks(...) but defines no DefinitionOnlyToolCallback."
   fi
 else
-  skp "C4  chat options set internalToolExecutionEnabled(false) (no chat options yet)"
+  skp "C4  tool callbacks handed to the model are DefinitionOnlyToolCallback (no tool callbacks yet)"
 fi
 
 forbid "C6  no ChatModel lookup by Bean type" \

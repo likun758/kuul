@@ -12,7 +12,7 @@
 | | `DELETE /sessions/{id}` | Archive a session |
 | Invoke | `POST /agents/{name}/invoke` | Stateless one-shot call for short tasks |
 | Query | `GET /profiles` | Loaded Profiles |
-| | `GET /memory` | Long-term memory |
+| | `GET /memory?profile=&userId=` | Long-term memory of one Profile and user |
 | | `GET /tools` | Registered tools |
 | System | `GET /health` | Health check (no auth) |
 | | `GET /info` | Version, number of Profiles, MCP server connection status |
@@ -63,6 +63,7 @@ All errors share one shape:
 | Session history | Latest 100 messages at most |
 | Timeout | 60 seconds per agent call |
 | CORS | Off by default; enable in configuration when needed |
+| HTTPS | Built-in TLS is optional (see [Configuration](./configuration)); or run behind a reverse proxy that terminates TLS. Over plain HTTP, API keys can be sniffed |
 | `/health` | Checks the database and every provider; result cached for 30 seconds |
 
 Later phases add create/update/delete for Profiles and Memory, call history, webhooks, OpenAPI docs and SSE streaming.

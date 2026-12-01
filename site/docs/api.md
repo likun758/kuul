@@ -12,7 +12,7 @@
 | | `DELETE /sessions/{id}` | 归档会话 |
 | 调用 | `POST /agents/{name}/invoke` | 无状态的单次调用，适合短任务 |
 | 查询 | `GET /profiles` | 已加载的 Profile |
-| | `GET /memory` | 长期记忆 |
+| | `GET /memory?profile=&userId=` | 某个 Profile + 用户的长期记忆 |
 | | `GET /tools` | 已注册的 Tool |
 | 系统 | `GET /health` | 健康检查（免鉴权） |
 | | `GET /info` | 版本、Profile 数量、MCP Server 连接状态 |
@@ -63,6 +63,7 @@ Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较。除 `/healt
 | 会话历史查询 | 最多返回最近 100 条 |
 | 超时 | 每次 Agent 调用最长 60 秒 |
 | CORS | 默认关闭，需要时通过配置开放 |
+| HTTPS | 内置 TLS 可选开启（见[配置](./configuration)），也可以放在终止 TLS 的反向代理之后。明文 HTTP 下 API Key 可被窃听 |
 | `/health` | 检查数据库和各 Provider 连通性，结果缓存 30 秒 |
 
 扩展阶段会补齐 Profile / Memory 的增删改、调用历史、Webhook、OpenAPI 文档，以及 SSE 流式输出。

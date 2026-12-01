@@ -7,12 +7,18 @@
 | 层 | 1.0 | 扩展阶段 |
 |---|---|---|
 | 会话记忆 | Session 持久化；超出上下文窗口时截断早期对话 | 摘要压缩 |
-| 长期记忆 | 单个 `MEMORY.md` 文件，每轮整体注入；`save_memory` / `recall_memory` 关键词检索 | 自动抽取、向量检索 |
+| 长期记忆 | 每个 Profile + 用户一份 `MEMORY.md`，每轮整体注入；`save_memory` / `recall_memory` 关键词检索 | 自动抽取、向量检索 |
 | 情景记忆 | — | 记录任务过程中的决策与结果 |
 
-## 长期记忆：一份 MEMORY.md
+## 长期记忆：每个 Profile + 用户一份 MEMORY.md
 
-`LongTermMemory` 操作 `.kuul/memory/MEMORY.md`，提供四个方法：
+长期记忆按 **(Profile, 用户)** 隔离，路径是 `.kuul/memory/<profile>/<user>/MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。
+
+- 用户与会话一致：CLI 取操作系统用户；REST 取调用方传入的 `userId`，未传时取 API Key 标识。
+- 用户 ID 会拼进路径，只允许字母、数字和 `._@-`，长度 1–64，不合法时直接拒绝。
+- 隔离防的是串扰，不防恶意集成方：持有有效 API Key 的系统被视为受信方。
+
+`LongTermMemory` 提供四个方法：
 
 | 方法 | 行为 |
 |---|---|
