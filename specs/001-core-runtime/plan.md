@@ -90,16 +90,17 @@ specs/001-core-runtime/
 kuul-core/src/main/java/io/kuul/core/
 ├── model/        Message, ToolCall, ToolResult, ToolSpec, Profile, Session, AgentRequest/Response, StopReason
 ├── provider/     ProviderService, ProviderRegistry, ProviderRequest/Response, ProviderException
-├── engine/       AgentService(Impl), ReActLoop, PromptBuilder, ContextLoader, ToolOutputFence, SessionLocks
+├── engine/       AgentService(Impl), ReActLoop, PromptBuilder, ContextLoader, ToolOutputFence
 ├── tool/         KuulTool, ToolRegistry, ToolExecutor, ToolContext, PolicyGuard, SandboxChecker (接口)
 ├── memory/       MemoryService, LongTermMemory, MemoryScope, RecallMode
-├── session/      SessionStore, InMemorySessionStore (US-2 ~ US-4)
+├── session/      SessionStore, InMemorySessionStore (US-2 ~ US-4), SessionLocks
 └── audit/        AuditEvent, AuditSink, LlmCallRecorder, ToolInvocationRecorder, InMemory 实现
 kuul-core/src/test/java/io/kuul/core/testing/   ScriptedProvider, FakeTool（供其他模块测试复用：test-jar）
 
 kuul-provider/   ProviderRegistryImpl, OpenAiCompatibleProvider, SpringAiMessageMapper, DefinitionOnlyToolCallback, RecordingProviderService
 kuul-governance/ ConfigLoader, SecretResolver, ProfileLoader(+ JSON Schema), ProfileRegistry, PolicyGuardImpl, AuditService, JsonlAuditSink, Redactor
 kuul-tool/       builtin/{FileTools, ShellTool, HttpTools}, SandboxCheckerImpl, ToolRegistryImpl, mcp/McpClientService, plugin/PluginToolScanner
+                 src/test/java/io/kuul/tool/mcp/testserver/  新、旧两套 stdio MCP 测试 Server（test-jar，供 kuul-boot E2E 复用）
 kuul-memory/     MemoryServiceImpl, FileLongTermMemory, MemoryTools(save_memory, recall_memory)
 kuul-storage/    KuulDatabase, SqliteWriteExecutor, JdbcSessionStore, JdbcToolInvocationRecorder, JdbcLlmCallRecorder, SessionArchiver
                  resources/db/migration/V1__init.sql
@@ -108,7 +109,6 @@ kuul-web/        controller/{Session,Agent,Profile,Memory,Tool,System}Controller
 kuul-cli/        KuulCommand + 子命令（轻命令在此实现；重命令委托 boot）
 kuul-boot/       KuulMain, KuulApplication, KuulConfiguration(手工组装 Bean), TlsConfigurer
                  src/test/java/io/kuul/e2e/  Demo0…Demo5 E2E, LoadTestMain
-                 src/test/resources/mcp-test-server/  stdio MCP 测试 Server
 ```
 
 **Structure Decision**：不新增模块（宪章 I）。`kuul-core` 提供接口和内存实现，使 US-1 ~ US-4 不依赖 SQLite；US-5 用 `kuul-storage` 的 JDBC 实现替换，

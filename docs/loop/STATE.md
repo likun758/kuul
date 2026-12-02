@@ -4,7 +4,7 @@
 >
 > 只记录无法从代码和 git 历史推出来的东西：进度、在途工作、已拍板的决策、待人决定的问题、踩过的坑。规则见 [LoopEngineering.md](LoopEngineering.md) §4。
 
-**最后更新**：2026-12-02 · **当前阶段**：准备阶段完成，工程地基已装好，待开 PR 后启动 US-1
+**最后更新**：2026-12-02 · **当前阶段**：准备阶段与工程地基已合入 `main`（PR #4），即将启动 US-1
 
 ## 进度
 
@@ -14,8 +14,8 @@
 | Maven 骨架 | ✅ 完成 | PR [#1](https://github.com/likun758/kuul/pull/1) 已合并 | 10 个模块，能编译、测试、打包；CI 覆盖 JDK 21 / 25 |
 | 项目官网 | ✅ 完成 | PR [#2](https://github.com/likun758/kuul/pull/2)、[#3](https://github.com/likun758/kuul/pull/3) 已合并 | 部署到 GitHub Pages |
 | 循环工程 | ✅ 完成 | PR #3 已合并 | 本目录、`scripts/verify.sh`、`.claude/agents/`、`.claude/skills/` |
-| 准备阶段 | ✅ 完成 | 分支 `001-core-runtime` | 宪章 v1.1.0、`specs/001-core-runtime/` 全套产物（含 `tasks.md`）；`/speckit-analyze` 的 CRITICAL 与三项决策已处理 |
-| 工程地基 | ✅ 完成 | 分支 `001-core-runtime` | `/kuul-init`：JSON 日志（T007）、`.editorconfig`、Spotless（AOSP）、PMD 7 编码规约、SpotBugs + Find Security Bugs、`-Psecurity` 依赖扫描、`security.yml`、pre-commit |
+| 准备阶段 | ✅ 完成 | PR [#4](https://github.com/likun758/kuul/pull/4) 已合并 | 宪章 v1.1.0、`specs/001-core-runtime/` 全套产物（含 `tasks.md`）；`/speckit-analyze` 的 CRITICAL 与三项决策已处理 |
+| 工程地基 | ✅ 完成 | PR #4 已合并 | `/kuul-init`：JSON 日志（T007）、`.editorconfig`、Spotless（AOSP）、PMD 7 编码规约、SpotBugs + Find Security Bugs、`-Psecurity` 依赖扫描、`security.yml`、pre-commit |
 | US-1 对接 LLM | ⏳ 未开始 | tag `us-1` | 依赖：准备阶段 |
 | US-2 ReAct + 治理骨架 | ⏳ 未开始 | tag `us-2` | Demo 1 |
 | US-3 Memory | ⏳ 未开始 | tag `us-3` | Demo 2，可与 US-4 并行 |
@@ -24,15 +24,13 @@
 
 ## 在途工作
 
-- 分支 `001-core-runtime`：准备阶段产物已提交；工程地基改动待用户同意后分两个提交（配置 + 文档；`spotless:apply` 格式化）。未 push、未开 PR。
-- `/speckit-analyze` 余下的 HIGH / MEDIUM 机械修正（D2、C1–C5、I3、A1、A3、U1、E1–E5、F1、B1）尚未改进 `tasks.md`。
+- 分支 `001-core-runtime-us1`（从 `main` 拉出）：`/speckit-analyze` 余下的机械修正已改进 `tasks.md` / plan / contracts / spec / 技术方案（D2、C1–C5、I3、A1、A3、U1、E1–E5、F1、B1；新增 T002a、T136a，共 141 个 task），待提交；之后在本分支推进 US-1。
 
 ## 下一步
 
-1. 提交工程地基（等用户同意）。
-2. 把 `/speckit-analyze` 余下的机械修正改进 `tasks.md`，再跑一次 `/speckit-analyze`。
-3. 推送分支、开 PR（等用户同意）；在仓库 Secret 里配置 `NVD_API_KEY`。
-4. 启动 US-1 的 Story 循环（`/story-loop US-1`）。
+1. 提交 analyze 修正（等用户同意）。
+2. 启动 US-1 的 Story 循环（`/story-loop US-1`）。
+3. 在仓库 Secret 里配置 `NVD_API_KEY`（PR #4 上的 "Dependency CVE scan" 显示 pass，实际因缺 Secret 跳过了扫描）。
 
 ## 已拍板的决策
 
@@ -57,6 +55,7 @@
 | 2026-12-02 | 规约规则只查 `src/main`；`AvoidCatchingGenericException` 不禁 `Exception` | 测试代码的 `throws Exception` 是惯用法；`ToolExecutor` / ReAct 循环必须把一切异常转成 `ToolResult` |
 | 2026-12-02 | 规约加禁 `synchronized`（方法级和语句级） | 执行模型是虚拟线程（D4），JDK 21 上 `synchronized` 会钉住载体线程；用 `ReentrantLock` |
 | 2026-12-02 | SpotBugs + Find Security Bugs 进 `verify`（effort Max、threshold Medium）；OWASP Dependency-Check 放 `-Psecurity`，CVSS ≥ 7 失败，CI 每周 + 改 POM 的 PR 跑 | 依赖扫描要同步 NVD，太慢，不适合每次构建 |
+| 2026-12-02 | 历史截断只在 `MemoryService.context` 做，`PromptBuilder` 只组装；HTTP 重定向每一跳调 `SandboxChecker.checkRedirect`；新增 `agent.tool_timeout`（默认 30 秒）；重试退避 200 ms × 2ⁿ | `/speckit-analyze` I3、D2、A3、B1：避免两处截断，治理逻辑不进 Tool，Tool 统一有超时 |
 | 2026-12-02 | 应用日志默认 JSON（logstash 格式，控制台 + `.kuul/logs/app/`），`dev` profile 保留可读格式 | Boot 4 自带结构化日志，不引入 logstash-logback-encoder |
 
 ## 待人决定

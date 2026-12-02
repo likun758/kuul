@@ -42,6 +42,7 @@ session:
   idle_timeout: 30m
 agent:
   deadline: 60s
+  tool_timeout: 30s                   # 单次 Tool 执行上限（ToolExecutor 统一施加）
 ```
 
 ## `.kuul/profiles/<name>.yaml`
