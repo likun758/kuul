@@ -107,7 +107,7 @@ kuul-channel/    CliChannel
 kuul-web/        controller/{Session,Agent,Profile,Memory,Tool,System}Controller, ApiKeyFilter, GlobalExceptionHandler, TraceIdFilter
 kuul-cli/        KuulCommand + 子命令（轻命令在此实现；重命令委托 boot）
 kuul-boot/       KuulMain, KuulApplication, KuulConfiguration(手工组装 Bean), TlsConfigurer
-                 src/test/java/io/kuul/e2e/  Demo1…Demo5 E2E, LoadTestMain
+                 src/test/java/io/kuul/e2e/  Demo0…Demo5 E2E, LoadTestMain
                  src/test/resources/mcp-test-server/  stdio MCP 测试 Server
 ```
 
@@ -118,7 +118,7 @@ kuul-boot/       KuulMain, KuulApplication, KuulConfiguration(手工组装 Bean)
 
 | Story | 依赖 | 主要模块 | 关键交付 | 验收 |
 |---|---|---|---|---|
-| US-1 | 无 | core, provider, governance(ConfigLoader), boot | 领域模型、`ProviderService`、`ProviderRegistry`、`DefinitionOnlyToolCallback`、`SecretResolver`、`LlmCallRecorder` 接口 + 内存实现 | WireMock 契约测试；真实 Key 冒烟（可跳过需注明） |
+| US-1 | 无 | core, provider, governance(ConfigLoader), boot | 领域模型、`ProviderService`、`ProviderRegistry`、`DefinitionOnlyToolCallback`、`SecretResolver`、`LlmCallRecorder` 接口 + 内存实现 | WireMock 契约测试；Demo 0 E2E（两个 Provider 按名称路由、无 Tool 被执行、密钥不泄露）；真实 Key 冒烟：DeepSeek 和 Kimi 都必须通过才能打 tag（不进 CI） |
 | US-2 | US-1 | core(engine, ToolExecutor), governance(Policy/Audit/Redactor/ProfileLoader), tool(`http_get`, `write_file` + 文件 / 域名简化校验), channel, cli(`init`, `chat`) | ReAct 循环、六步管线骨架、内存版 Session + 会话锁、JSON 日志 + MDC trace_id | Demo 1 E2E + 审计 JSONL 有 `llm_call` / `tool_call` |
 | US-3 | US-2 | memory, core(PromptBuilder 接入) | `MemoryService`、`FileLongTermMemory`（按 profile/userKey 隔离）、`MemoryTools` | Demo 2 E2E（重启后） + 隔离用例 |
 | US-4 | US-2，可与 US-3 并行 | tool(file/shell/http 完整沙箱, MCP, plugin), core(ContextLoader 加载 SKILL.md), governance(通配符规则) | `SandboxCheckerImpl`、`McpClientService`（新旧两套客户端 + `auto` 回退，stdio → HTTP，重连）、`PluginToolScanner` | Demo 3 E2E + `SandboxBypassTest` |

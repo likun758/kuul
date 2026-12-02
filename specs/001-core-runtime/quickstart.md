@@ -12,13 +12,14 @@ scripts/verify.sh              # 宪章守卫 + Maven verify + 站点构建
 alias kuul='java -jar kuul-boot/target/kuul.jar'
 ```
 
-真实模型冒烟测试（可选，单独执行）需要 `DEEPSEEK_API_KEY` 或 `MOONSHOT_API_KEY`。未设置时注明"已跳过"，不能写成通过。
+真实模型冒烟测试单独执行，不进 CI，需要 `DEEPSEEK_API_KEY` 和 `MOONSHOT_API_KEY`。打 tag `us-1` 前两个都必须通过；未设置时测试显示"已跳过"，不能写成通过。
 
-## US-1：对接 LLM（契约测试）
+## US-1：对接 LLM（契约测试 + Demo 0）
 
 ```bash
 ./mvnw -pl kuul-provider -am test                     # WireMock 契约测试
-./mvnw -pl kuul-provider -am verify -Psmoke           # 真实 Key 冒烟（需要环境变量）
+./mvnw -pl kuul-boot -am test -Dtest=Demo0ProviderE2ETest -Dsurefire.failIfNoSpecifiedTests=false   # Demo 0：按名称对接模型
+./mvnw -pl kuul-provider -am verify -Psmoke           # 真实 Key 冒烟（两个 Key 都要设置，两个都要通过）
 ```
 
 预期：契约测试覆盖文本响应、`tool_calls` 解析（且无 Tool 被执行）、Token 用量、Provider 错误 → `ProviderException`、

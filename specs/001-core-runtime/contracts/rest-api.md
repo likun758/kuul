@@ -6,7 +6,8 @@
 
 - 前缀 `/api/v1`；请求 / 响应均为 `application/json; charset=utf-8`。
 - 鉴权：`Authorization: Bearer <key>`。Key 来自环境变量 `KUUL_API_KEYS`（逗号分隔），常量时间比较（`MessageDigest.isEqual`）。
-  除 `GET /api/v1/health` 外全部要求鉴权。失败 → 401，并写 `api_access` 审计（`outcome=unauthorized`）。
+  除 `GET /api/v1/health` 外全部要求鉴权。失败 → 401。
+- 每个请求（`/health` 除外）在响应后写一条 `api_access` 审计：鉴权失败 `outcome=unauthorized`，2xx `outcome=ok`，4xx / 5xx `outcome=error`；摘要含方法、路径、状态码。
 - 每个请求生成 `trace_id`，放入 MDC，并通过响应头 `X-Trace-Id` 返回。
 - 同步返回；单次 Agent 调用最长 60 秒。
 - CORS 默认关闭。

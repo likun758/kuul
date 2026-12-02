@@ -14,7 +14,7 @@
 ```yaml
 providers:
   deepseek:
-    type: openai-compatible          # openai-compatible | anthropic
+    type: openai-compatible          # 核心阶段只支持 openai-compatible；anthropic 等属扩展阶段
     base_url: https://api.deepseek.com
     api_key: ${DEEPSEEK_API_KEY}
     model: deepseek-chat

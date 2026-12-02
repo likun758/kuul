@@ -129,7 +129,7 @@ providers:
 
 - `ProviderRegistry` 在启动时，按每一条配置**用代码直接创建** `ChatModel` 实例，建立"名称 → 实例"的映射表。
 - 不靠扫描 Spring 容器里的 Bean。原因是：配置多个 Provider 时，容器里会有多个同类型的 Bean，Bean 名称也不一定等于 Provider 名称，扫描无法可靠区分。
-- `type` 首批支持 `openai-compatible` 和 `anthropic`，其他类型按需扩展。
+- 核心阶段 `type` 只支持 `openai-compatible`（DeepSeek、Kimi、本地 OpenAI 兼容服务）；`anthropic` 等其他协议属扩展阶段，按需增加。
 
 ### 3.2 ProviderService
 
@@ -272,7 +272,7 @@ crm:
 | `WebServer` | `kuul serve` 启动，默认端口 8080，开启虚拟线程（`spring.threads.virtual.enabled=true`） |
 | 6 个 Controller | Session、Agent、Profile、Memory、Tool、System。只负责参数校验和响应包装，业务逻辑委托给 `AgentService` 等服务 |
 | `TlsConfigurer` | 可选的内置 HTTPS：`kuul.yaml` 的 `server.tls` 段配置 PEM 证书和私钥，或 keystore + `keystore_password: ${ENV}`，映射为 Spring Boot SSL bundle。未开启时只监听 HTTP；证书不存在或口令缺失时启动失败并报出字段路径。也可以由前置反向代理（如 Nginx）终止 TLS，部署文档给出示例 |
-| `ApiKeyFilter` | 校验 `Authorization: Bearer <key>`。Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较；`/health` 免鉴权。扩展阶段可以直接换成 Spring Security 的过滤器链 |
+| `ApiKeyFilter` | 校验 `Authorization: Bearer <key>`。Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较；`/health` 免鉴权。除 `/health` 外每次请求都写一条 `api_access` 审计（成功、失败、被拒都记）。扩展阶段可以直接换成 Spring Security 的过滤器链 |
 | `GlobalExceptionHandler` | 统一返回 `{code, message, traceId, timestamp}` |
 | 系统端点 | `/health` 检查数据库和各 Provider 的连通性（结果缓存 30 秒），任何一项不可用都返回 503；`/info` 返回版本、已加载的 Profile 数量、MCP Server 的连接状态 |
 

@@ -45,6 +45,10 @@
 | 2026-12-01 | HTTPS：内置 TLS 可选开启 + 文档给反向代理示例 | 单进程"装好就跑"，又不强迫部署 Nginx |
 | 2026-12-01 | 性能指标 US-5 必须压测出报告，未达标不阻塞发布 | 与需求分析 §6 一致；5 个 Demo 仍是硬条件 |
 | 2026-12-01 | MCP SDK 升级到 2.2.0，以 2026-07-28 为基线；`McpClientService` 内含新、旧两套客户端，`protocol: auto` 自动回退 | 2.2.0 的 `modern` 客户端支持 2026-07-28，但不兼容旧版 Server；现存 Server 多为旧版。在 Boot 锁定的 reactor 3.8.9 下重编译 SDK 源码通过（research R2） |
+| 2026-12-02 | US-1 增加 Demo 0（`Demo0ProviderE2ETest`，按名称对接模型的 E2E） | 宪章 VIII 要求每个 Story 有 Demo 和 E2E，不改宪章 |
+| 2026-12-02 | 真实 Key 冒烟：DeepSeek 和 Kimi 都必须通过才能打 tag `us-1`（不进 CI） | spec FR-002 要求两个都跑通 |
+| 2026-12-02 | 核心阶段只支持 `openai-compatible`，`anthropic` 移到扩展阶段 | DeepSeek、Kimi、本地服务都走 OpenAI 兼容协议，核心阶段不需要第二套适配 |
+| 2026-12-02 | 除 `/health` 外每次 API 请求都写 `api_access` 审计（成功、失败、被拒都记） | spec FR-031"接口访问"按字面执行；`/health` 是探活，记了只会刷屏 |
 
 ## 待人决定
 

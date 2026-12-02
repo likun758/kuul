@@ -25,7 +25,7 @@ providers:
 ```
 
 - **优先支持 OpenAI 兼容协议**：DeepSeek、Kimi 必须跑通，本地 Ollama / vLLM 走同一协议。
-- `type` 首批支持 `openai-compatible` 和 `anthropic`，其他类型按需扩展。
+- 核心阶段 `type` 只支持 `openai-compatible`；`anthropic` 等其他协议属扩展阶段，按需增加。
 - 密钥只能用 `${ENV}` 占位符引用，明文会被拒绝加载。
 
 ## 显式映射，而不是 Bean 扫描

@@ -30,7 +30,7 @@
 Authorization: Bearer <api-key>
 ```
 
-Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较。除 `/health` 外所有端点都要求鉴权，每次访问以 `api_access` 记入审计。
+Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较。除 `/health` 外所有端点都要求鉴权，每次访问（成功、失败、被拒）都以 `api_access` 记入审计，`/health` 除外。
 
 ## 错误响应
 

@@ -58,7 +58,7 @@
 
 | Story | 内容 | 依赖 | 验收 |
 |---|---|---|---|
-| US-1 | 对接 LLM | 无 | Provider 契约测试（单独没有用户可见的 Demo） |
+| US-1 | 对接 LLM | 无 | Provider 契约测试；Demo 0：按名称对接模型（E2E，还不能对话） |
 | US-2 | ReAct 循环 + 治理骨架 | US-1 | Demo 1：查天气写日报 |
 | US-3 | Memory | US-2 | Demo 2：跨对话记住偏好 |
 | US-4 | Tool 体系 + 完整沙箱 | US-2，可与 US-3 并行 | Demo 3：SKILL.md + MCP 零代码 |
@@ -182,7 +182,7 @@ Spec-Kit 是 GitHub 开源的 spec-driven development 工具链，支持 Claude 
 - **易错点**：
   - 按 Bean 类型扫描 `ChatModel`（违反 C6）；
   - Spring AI 的类型渗透进 `kuul-core`（违反 C3）。
-- **验收**：用 WireMock 模拟 OpenAI 兼容接口跑契约测试，真实 Key 跑通 DeepSeek 或 Kimi 中的一个。
+- **验收**：用 WireMock 模拟 OpenAI 兼容接口跑契约测试；Demo 0 E2E（两个 Provider 按名称路由、Spring AI 未执行任何 Tool、密钥不出现在记录和日志中）；真实 Key 跑通 DeepSeek 和 Kimi（两个都必须通过）。
 
 ### 4.2 US-2：ReAct 循环 + 治理骨架
 

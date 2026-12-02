@@ -25,7 +25,7 @@ providers:
 ```
 
 - **OpenAI-compatible first**: DeepSeek and Kimi must work; local Ollama / vLLM use the same protocol.
-- `type` starts with `openai-compatible` and `anthropic`; more types are added as needed.
+- In the core phase `type` supports only `openai-compatible`; `anthropic` and other protocols belong to the extension phase.
 - Secrets can only be referenced as `${ENV}` placeholders; plain text is rejected.
 
 ## Explicit mapping, not bean scanning

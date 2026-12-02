@@ -37,6 +37,12 @@
   审计同时记录 API Key 标识和用户 ID。记忆隔离用于防止用户之间、Agent 之间的串扰，不防恶意集成方；
   按 Key 限制可用的用户属于扩展阶段的 RBAC。
 
+### Session 2026-12-02
+
+- Q: 真实 Key 冒烟测试要 DeepSeek 和 Kimi 都通过，还是通过一个即可？ → A: 两个都必须通过，才能打 tag `us-1`（冒烟测试仍单独执行，不进 CI）。
+- Q: `anthropic` 协议是否属于核心阶段？ → A: 不属于。核心阶段只支持 OpenAI 兼容协议，`anthropic` 等其他协议属扩展阶段。
+- Q: 接口访问审计记录每一次 API 调用，还是只记录被拒绝的？ → A: 每一次都记（成功、失败、被拒都记），免鉴权的 `/health` 除外。
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - 对接 LLM（Depends on: 无）
@@ -45,10 +51,10 @@
 Profile 只按名称引用 Provider，不感知底层厂商。每次模型调用都留下 Provider、模型、Token 用量和延迟的记录，
 作为成本透明的基础。密钥只从环境变量或独立密钥文件注入，配置里出现明文密钥或缺失密钥时，系统明确报错。
 
-**依赖与价值**：所有后续能力都要调用模型，这是地基。本 Story 没有面向用户的 Demo，用契约测试验收。
+**依赖与价值**：所有后续能力都要调用模型，这是地基。本 Story 还不能对话，用契约测试和 Demo 0（按名称对接模型的 E2E）验收。
 
 **Independent Test**: 用模拟的 OpenAI 兼容服务跑契约测试，验证请求转换、响应解析、Tool 调用请求的解析、
-调用记录生成和错误上报；再用真实 Key 跑通 DeepSeek 或 Kimi 中的一个（单独执行的冒烟测试）。
+调用记录生成和错误上报；再用真实 Key 跑通 DeepSeek 和 Kimi（单独执行的冒烟测试，两个都必须通过）。
 
 **Acceptance Scenarios**:
 
@@ -197,7 +203,7 @@ Agent 配置者不写代码，只在工作区放一个 `SKILL.md` 并配置一�
 **对接 LLM（US-1）**
 
 - **FR-001**: 系统 MUST 支持按名称声明多个模型 Provider，Profile 只按名称引用；同一实例中多个 Provider 并存时互不干扰。
-- **FR-002**: 系统 MUST 支持 OpenAI 兼容协议的 Provider，且 DeepSeek、Kimi 必须跑通；本地 OpenAI 兼容服务走同一协议。
+- **FR-002**: 系统 MUST 支持 OpenAI 兼容协议的 Provider，且 DeepSeek、Kimi 必须跑通；本地 OpenAI 兼容服务走同一协议。核心阶段只支持 OpenAI 兼容协议，`anthropic` 等其他协议属扩展阶段，配置中出现时按配置错误拒绝。
 - **FR-003**: 系统 MUST 为每次模型调用记录 Provider、模型、输入 / 输出 Token 数、延迟、状态、所属会话和 trace ID。
 - **FR-004**: 模型适配层 MUST 只负责协议转换和解析 Tool 调用请求，MUST NOT 自行执行任何 Tool。
 - **FR-005**: Provider 故障 MUST 直接上报，核心阶段不做自动容灾。
@@ -240,7 +246,7 @@ Agent 配置者不写代码，只在工作区放一个 `SKILL.md` 并配置一�
 - **FR-028**: 每个 Profile MUST 显式声明可用 Tool（allow-list），未声明即拒绝；被拒绝的调用 MUST 回传原因并审计。
 - **FR-029**: allow-list MUST 支持命名空间通配（如 `github.*`），但 MUST NOT 允许任何通配符授权高风险 Tool。
 - **FR-030**: 所有 Tool（无论来源）MUST 经过同一条执行通道：查找 → 授权校验 → 参数与沙箱校验 → 执行（带超时）→ 记录（调用记录 + 审计）→ 回填，前四步任一步失败都直接进入记录和回填；任何 Tool 都没有绕过它的路径。
-- **FR-031**: 审计 MUST 以只追加的方式记录每次模型调用、Tool 调用、授权拒绝和接口访问，包含：trace ID、时间、操作者（CLI 记操作系统用户，API 记 API Key 标识）、终端用户 ID（REST 调用方传入时）、租户（核心阶段固定 `default`）、Profile、动作、对象、脱敏后的摘要、结果。
+- **FR-031**: 审计 MUST 以只追加的方式记录每次模型调用、Tool 调用、授权拒绝和接口访问，包含：trace ID、时间、操作者（CLI 记操作系统用户，API 记 API Key 标识）、终端用户 ID（REST 调用方传入时）、租户（核心阶段固定 `default`）、Profile、动作、对象、脱敏后的摘要、结果。"接口访问"指每一次 API 请求，成功、失败、被拒都记一条，免鉴权的 `/health` 除外。
 - **FR-032**: 敏感字段（`api_key`、`token`、`password` 等）MUST 在落盘前脱敏，超长参数 MUST 截断。
 - **FR-033**: 密钥 MUST 只通过环境变量或独立密钥文件注入；配置中出现明文密钥 MUST 拒绝加载；缺失时 MUST 报出文件、字段路径和环境变量名。
 - **FR-034**: 除健康检查外所有 REST 接口 MUST 要求 API Key，Key 比较 MUST 不受时序攻击影响。

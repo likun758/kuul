@@ -30,7 +30,7 @@
 Authorization: Bearer <api-key>
 ```
 
-Keys are read from the `KUUL_API_KEYS` environment variable and compared in constant time. Every endpoint except `/health` requires a key, and every access is audited as `api_access`.
+Keys are read from the `KUUL_API_KEYS` environment variable and compared in constant time. Every endpoint except `/health` requires a key, and every access (allowed, failed or rejected) is audited as `api_access`, except `/health`.
 
 ## Errors
 
