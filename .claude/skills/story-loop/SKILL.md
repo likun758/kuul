@@ -49,7 +49,7 @@ All four must pass before the Story counts as done:
 
 1. `scripts/verify.sh`: full run, including Maven verify. Paste the summary line.
 2. **Review by a different agent.** Launch the `kuul-reviewer` subagent on the Story's diff. A `VERDICT: BLOCK` sends you back to step 2 for the findings it lists; then review again. Two BLOCKs in a row on the same finding → stop and ask the user.
-3. **Demo.** Run the Story's demo from `docs/init/RequirementAnalysis.md` for real (US-1 has a contract test instead), and the E2E test. Real-key smoke tests need `DEEPSEEK_API_KEY` / `MOONSHOT_API_KEY`; if they are not set, say the smoke test was skipped. Do not claim it passed.
+3. **Demo.** Run the Story's demo from `docs/init/RequirementAnalysis.md` for real (US-1 runs Demo 0, `Demo0ProviderE2ETest`), and the E2E test. Real-key smoke tests need `DEEPSEEK_API_KEY` and `MOONSHOT_API_KEY`; for US-1 both providers must pass before tag `us-1`. If a key is not set, say that smoke test was skipped. Do not claim it passed.
 4. **Records really land.** For US-2 onward, open the audit JSONL / SQLite and show that `llm_call` and `tool_call` records exist for the demo run.
 
 ## 4. Close the loop

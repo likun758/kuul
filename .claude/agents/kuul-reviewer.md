@@ -26,7 +26,7 @@ Run `scripts/verify.sh --fast` first. Every FAIL line is a blocking finding. The
 | `tool_invocations` / `llm_calls` are actually written to SQLite, not only logged | C5 |
 | Exceptions never escape the ReAct loop; they become a `ToolResult`. Tool output is wrapped in the fixed delimiters | C5 |
 | Providers are created by `ProviderRegistry` from config by name, not found by Bean type | C6 |
-| Spring AI internal tool execution is off; `kuul-core` has no Spring AI | C3, C4 |
+| Spring AI never executes tools: no `ChatClient`, only `DefinitionOnlyToolCallback` is handed to `ChatModel`, and a contract test asserts no `ToolCallback.call` fires; `kuul-core` has no Spring AI | C3, C4 |
 | SQLite + `JdbcClient` + Flyway; no JPA, `ddl-auto` or vector store; writes go through the single writer | C7 |
 | SKILL.md is loaded by `ContextLoader` as prompt input, never registered as a tool | Tech §6.2 |
 | Nothing from the extension phase slipped in (multi-tenant, SSO/RBAC, approvals, IM channels, streaming, parallel tools, sub-agents, failover, vector search, K8s) | C2 |

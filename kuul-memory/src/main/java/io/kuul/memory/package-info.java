@@ -1,4 +1,2 @@
-/**
- * MemoryService facade, LongTermMemory (MEMORY.md) and memory tools.
- */
+/** MemoryService facade, LongTermMemory (MEMORY.md) and memory tools. */
 package io.kuul.memory;

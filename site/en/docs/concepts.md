@@ -53,7 +53,7 @@ Injection order: identity (`SOUL.md`) → `AGENTS.md` → `USER.md` → Skills �
 ├── AGENTS.md  SOUL.md  USER.md
 ├── profiles/            # one YAML per agent
 ├── skills/<name>/SKILL.md
-├── memory/MEMORY.md     # long-term memory
+├── memory/<profile>/<user>/MEMORY.md   # long-term memory, per Profile and user
 ├── plugins/             # JARs with @Tool beans
 ├── data/kuul.db         # SQLite
 └── logs/{app,audit}/    # application and audit logs

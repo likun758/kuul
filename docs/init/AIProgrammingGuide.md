@@ -58,7 +58,7 @@
 
 | Story | 内容 | 依赖 | 验收 |
 |---|---|---|---|
-| US-1 | 对接 LLM | 无 | Provider 契约测试（单独没有用户可见的 Demo） |
+| US-1 | 对接 LLM | 无 | Provider 契约测试；Demo 0：按名称对接模型（E2E，还不能对话） |
 | US-2 | ReAct 循环 + 治理骨架 | US-1 | Demo 1：查天气写日报 |
 | US-3 | Memory | US-2 | Demo 2：跨对话记住偏好 |
 | US-4 | Tool 体系 + 完整沙箱 | US-2，可与 US-3 并行 | Demo 3：SKILL.md + MCP 零代码 |
@@ -130,7 +130,7 @@ Spec-Kit 是 GitHub 开源的 spec-driven development 工具链，支持 Claude 
 | C1 | JDK 21+、Spring Boot 4、Spring AI 2.x；Maven 10 个模块；打包为单个 fat JAR | 防止 AI 退回到它更熟悉的旧版本线 |
 | C2 | 范围是五大能力 + 治理基线；扩展功能不进入主体开发 | 防止 AI 顺手做了多租户、流式输出等扩展功能 |
 | C3 | ReAct 循环自己实现；`kuul-core` 不依赖 Spring AI | 守住引擎可控、依赖方向正确 |
-| C4 | **Spring AI 只用一半**：只用协议适配和 `@Tool` 的 Schema 生成，必须关闭内部工具执行 | AI 最容易写错的一条，写错会导致 Tool 被执行两次、绕过治理 |
+| C4 | **Spring AI 只用一半**：只用协议适配和 `@Tool` 的 Schema 生成，Tool 执行权只属于 `ToolExecutor`（不用 `ChatClient`，只传仅定义的 Tool） | AI 最容易写错的一条，写错会导致 Tool 被执行两次、绕过治理 |
 | C5 | **治理不可绕过**：所有 Tool 调用都走六步管线，默认拒绝，每次调用都审计；密钥不落明文 | 这是 kuul 的差异化所在，AI 很容易给内置 Tool 开捷径 |
 | C6 | Provider 用"名称 → 实例"的显式映射，禁止按 Bean 类型扫描 | 否则多个 Provider 并存时会冲突 |
 | C7 | 存储用 SQLite + JDBC + Flyway + `MEMORY.md`；不用 JPA，不引入向量库 | 防止 AI 默认上 JPA 和自动建表 |
@@ -182,7 +182,7 @@ Spec-Kit 是 GitHub 开源的 spec-driven development 工具链，支持 Claude 
 - **易错点**：
   - 按 Bean 类型扫描 `ChatModel`（违反 C6）；
   - Spring AI 的类型渗透进 `kuul-core`（违反 C3）。
-- **验收**：用 WireMock 模拟 OpenAI 兼容接口跑契约测试，真实 Key 跑通 DeepSeek 或 Kimi 中的一个。
+- **验收**：用 WireMock 模拟 OpenAI 兼容接口跑契约测试；Demo 0 E2E（两个 Provider 按名称路由、Spring AI 未执行任何 Tool、密钥不出现在记录和日志中）；真实 Key 跑通 DeepSeek 和 Kimi（两个都必须通过）。
 
 ### 4.2 US-2：ReAct 循环 + 治理骨架
 
@@ -202,7 +202,7 @@ Spec-Kit 是 GitHub 开源的 spec-driven development 工具链，支持 Claude 
   - 结构化 JSON 日志，`trace_id` 放进 MDC，贯穿日志、审计和后续的调用记录。
 - **测试先行**：用脚本化的模拟 Provider 覆盖以下分支：给出最终响应、调用 Tool、达到最大迭代次数、Tool 调用被拒绝。
 - **易错点**：
-  - 开启了 Spring AI 的自动工具执行（违反 C4）；
+  - 用了 `ChatClient`，或把可执行的 `ToolCallback` 交给了 `ChatModel`；照 1.x 写 `internalToolExecutionEnabled`（2.0.3 已删除，违反 C4）；
   - Tool 调用跳过了 `PolicyGuard` 或审计（违反 C5）；
   - 异常从循环里抛了出去。
 - **验收**：Demo 1。完整调用链落到 Session，审计 JSONL 中能看到 `llm_call` 和 `tool_call` 记录。
@@ -280,7 +280,7 @@ Spec-Kit 是 GitHub 开源的 spec-driven development 工具链，支持 Claude 
 
 | 检查项 | 违反的原则 |
 |---|---|
-| 是否关闭了 Spring AI 的内部工具执行 | C4 |
+| Spring AI 是否可能执行 Tool（用了 `ChatClient`、传了可执行的 `ToolCallback`） | C4 |
 | Provider 是否按名称显式映射 | C6 |
 | `kuul-core` 中是否出现了 Spring AI 的 import | C3 |
 | 每条 Tool 调用路径是否都经过 `PolicyGuard` 和审计 | C5 |

@@ -171,7 +171,7 @@ kuul 有四层验证，越往后越慢，但能发现前面发现不了的问题
 | 守卫 | 原则 |
 |---|---|
 | `kuul-core` 没有 Spring AI 的 import 或依赖；Spring AI 只出现在 provider 和 tool 两个模块 | C3 |
-| 从不打开 `internalToolExecutionEnabled`；只要构建了 Spring AI 的 chat options，就必须显式设为 false | C4 |
+| 不用 `ChatClient`、不调用 `executeToolCalls`；`kuul-provider` 不把可执行的 `ToolCallback` 交给模型，传 Tool 时必须有 `DefinitionOnlyToolCallback` | C4 |
 | 没有按 Bean 类型查找 `ChatModel`；没有 Spring AI 的 starter 或自动配置 | C6 |
 | Shell 不经过 `sh -c`；HTTP 不自动跟随重定向；API Key 不用 `equals` 比较；仓库里没有明文密钥 | C5 |
 | 没有 JPA、Hibernate、`ddl-auto` 或向量库 | C7 |

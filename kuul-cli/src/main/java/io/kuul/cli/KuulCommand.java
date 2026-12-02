@@ -6,7 +6,8 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
 
 /**
- * Root {@code kuul} command. Subcommands (init, chat, serve, ...) are registered here as they are implemented.
+ * Root {@code kuul} command. Subcommands (init, chat, serve, ...) are registered here as they are
+ * implemented.
  */
 @Command(
         name = "kuul",
@@ -15,12 +16,9 @@ import picocli.CommandLine.Spec;
         description = "Java-native, self-hosted, auditable enterprise Agent OS.")
 public class KuulCommand implements Runnable {
 
-    @Spec
-    private CommandSpec spec;
+    @Spec private CommandSpec spec;
 
-    /**
-     * Runs the CLI without Spring (light commands). {@code kuul.jar} delegates here as well.
-     */
+    /** Runs the CLI without Spring (light commands). {@code kuul.jar} delegates here as well. */
     public static void main(String[] args) {
         System.exit(execute(args));
     }

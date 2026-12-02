@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  kuul 编码规约：用 PMD 7 内置规则落地《阿里巴巴 Java 开发手册》中能静态检查的条目。
+  每条规则标注对应的手册章节；标"kuul"的是项目自加规则。
+  只放生产代码（src/main），测试代码不检查。
+  不在这里排除或放宽规则来让构建变绿；确需排除时，在代码处用 @SuppressWarnings("PMD.<Rule>") 并写原因。
+-->
+<ruleset name="kuul"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>kuul coding rules (Alibaba Java manual, mapped to PMD 7 rules)</description>
+
+    <!-- 编程规约 / 命名风格 -->
+    <rule ref="category/java/codestyle.xml/ClassNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/MethodNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/FieldNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/LocalVariableNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/FormalParameterNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/TypeParameterNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/PackageCase"/>
+    <rule ref="category/java/codestyle.xml/AvoidDollarSigns"/>
+
+    <!-- 编程规约 / 常量定义：long 赋值用大写 L -->
+    <rule ref="category/java/errorprone.xml/LongLiteralEndingWithLowercaseL"/>
+
+    <!-- 编程规约 / OOP 规约 -->
+    <rule ref="category/java/errorprone.xml/UseEqualsToCompareStrings"/>
+    <rule ref="category/java/errorprone.xml/CompareObjectsWithEquals"/>
+    <rule ref="category/java/errorprone.xml/EqualsNull"/>
+    <rule ref="category/java/errorprone.xml/OverrideBothEqualsAndHashcode"/>
+    <rule ref="category/java/bestpractices.xml/LiteralsFirstInComparisons"/>
+    <rule ref="category/java/bestpractices.xml/MissingOverride"/>
+
+    <!-- 编程规约 / 集合处理 -->
+    <rule ref="category/java/errorprone.xml/ClassCastExceptionWithToArray"/>
+    <rule ref="category/java/bestpractices.xml/UseCollectionIsEmpty"/>
+    <rule ref="category/java/errorprone.xml/ReturnEmptyCollectionRatherThanNull"/>
+
+    <!-- 编程规约 / 并发处理 -->
+    <rule ref="category/java/multithreading.xml/AvoidThreadGroup"/>
+    <rule ref="category/java/multithreading.xml/DontCallThreadRun"/>
+    <rule ref="category/java/multithreading.xml/DoubleCheckedLocking"/>
+    <rule ref="category/java/multithreading.xml/NonThreadSafeSingleton"/>
+    <rule ref="category/java/multithreading.xml/UnsynchronizedStaticFormatter"/>
+    <!-- kuul：执行模型是虚拟线程（技术方案 D4），JDK 21 上 synchronized 会钉住载体线程，用 ReentrantLock -->
+    <rule ref="category/java/multithreading.xml/AvoidSynchronizedAtMethodLevel"/>
+    <rule ref="category/java/multithreading.xml/AvoidSynchronizedStatement"/>
+
+    <!-- 编程规约 / 控制语句 -->
+    <rule ref="category/java/codestyle.xml/ControlStatementBraces"/>
+    <rule ref="category/java/codestyle.xml/EmptyControlStatement"/>
+    <rule ref="category/java/errorprone.xml/ImplicitSwitchFallThrough"/>
+    <rule ref="category/java/bestpractices.xml/NonExhaustiveSwitch"/>
+    <rule ref="category/java/design.xml/AvoidDeeplyNestedIfStmts">
+        <properties>
+            <property name="problemDepth" value="3"/>
+        </properties>
+    </rule>
+
+    <!-- 编程规约 / 其他：无用代码 -->
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
+    <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+
+    <!-- 异常日志 / 异常处理 -->
+    <!-- 可预检的 RuntimeException 不用 catch，也不 catch Throwable / Error。
+         不禁 Exception：ToolExecutor 和 ReAct 循环必须把一切异常转成 ToolResult（技术方案 §4） -->
+    <rule ref="category/java/errorprone.xml/AvoidCatchingGenericException">
+        <properties>
+            <property name="typesThatShouldNotBeCaught"
+                      value="java.lang.NullPointerException,java.lang.IndexOutOfBoundsException,java.lang.ClassCastException,java.lang.Throwable,java.lang.Error"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/errorprone.xml/EmptyCatchBlock"/>
+    <rule ref="category/java/errorprone.xml/DoNotThrowExceptionInFinally"/>
+    <rule ref="category/java/errorprone.xml/ReturnFromFinallyBlock"/>
+    <rule ref="category/java/bestpractices.xml/PreserveStackTrace"/>
+    <rule ref="category/java/bestpractices.xml/UseTryWithResources"/>
+    <rule ref="category/java/design.xml/AvoidThrowingRawExceptionTypes"/>
+    <rule ref="category/java/design.xml/AvoidThrowingNullPointerException"/>
+
+    <!-- 异常日志 / 日志规约：占位符个数与参数一致 -->
+    <rule ref="category/java/errorprone.xml/InvalidLogMessageFormat"/>
+
+    <!-- 安全规约 -->
+    <rule ref="category/java/security.xml/HardCodedCryptoKey"/>
+    <rule ref="category/java/security.xml/InsecureCryptoIv"/>
+</ruleset>

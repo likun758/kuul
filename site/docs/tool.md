@@ -55,7 +55,7 @@ crm:
     Authorization: "Bearer ${CRM_TOKEN}"
 ```
 
-- 支持 stdio 和 Streamable HTTP，以 MCP 2026-07-28 版规范为基线；
+- 支持 stdio 和 Streamable HTTP，以 MCP 2026-07-28 版规范为基线，同时兼容 2025-11-25 及以前的 Server（`protocol: auto` 时自动回退）；
 - 工具名带命名空间 `<server>.<tool>`（如 `github.list_pull_requests`），避免重名；Profile 中可以用 `github.*` 授权一组工具；
 - Server 不可用时在日志里标记，并在后台按退避策略重连。不阻断启动，这个 Server 的工具暂时不注册。
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions.
+  Each entry must name the CVE and the package, say why it does not apply to kuul,
+  and carry an until="YYYY-MM-DD" review date so it expires and is looked at again.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>

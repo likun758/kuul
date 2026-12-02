@@ -25,7 +25,7 @@ providers:
 ```
 
 - **优先支持 OpenAI 兼容协议**：DeepSeek、Kimi 必须跑通，本地 Ollama / vLLM 走同一协议。
-- `type` 首批支持 `openai-compatible` 和 `anthropic`，其他类型按需扩展。
+- 核心阶段 `type` 只支持 `openai-compatible`；`anthropic` 等其他协议属扩展阶段，按需增加。
 - 密钥只能用 `${ENV}` 占位符引用，明文会被拒绝加载。
 
 ## 显式映射，而不是 Bean 扫描
@@ -47,7 +47,7 @@ chat(ProviderRequest) → ProviderResponse
 这些类型都是 `kuul-core` 自己的领域模型，由适配层负责和 Spring AI 的类型互相转换。这样 Spring AI 的类型不会渗透进引擎，以后也可以换成其他实现。
 
 ::: warning Spring AI 只用一半
-kuul 只用 Spring AI 做协议转换和 `@Tool` 的 JSON Schema 生成，并**关闭它的内部工具执行**（`internalToolExecutionEnabled=false`）。否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计。
+kuul 只用 Spring AI 做协议转换和 `@Tool` 的 JSON Schema 生成，**Tool 一律由 kuul 自己执行**：只调用 `ChatModel`、不用 `ChatClient`，传给模型的 Tool 只有定义、没有可执行的回调。否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计。
 :::
 
 ## 成本透明

@@ -4,9 +4,9 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 
 ## 当前状态
 
-- 已有 Maven 多模块工程骨架（10 个模块，能编译、测试、打包），业务功能尚未实现。
-- 下一步是准备阶段：用 Spec-Kit 生成 `.specify/memory/constitution.md`、`spec.md`、`plan.md`，然后按 User Story 实施。
-- 项目宪章生成之后，以 `.specify/memory/constitution.md` 为准；下文「不可违反的原则」是它的摘要。
+- 已有 Maven 多模块工程骨架（10 个模块，能编译、测试、打包）和工程地基（JSON 日志、格式 / 规约 / 安全检查），业务功能尚未实现。
+- 准备阶段已完成：宪章在 `.specify/memory/constitution.md`，特性产物在 `specs/001-core-runtime/`（spec、plan、tasks 等）。下一步按 User Story 实施。
+- 以 `.specify/memory/constitution.md` 为准；下文「不可违反的原则」是它的摘要。
 
 ## 设计文档（docs/init/）
 
@@ -35,7 +35,7 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 | C1 | JDK 21+（推荐 25）、Spring Boot 4.0.x、Spring AI 2.x；Maven 10 个模块；单个 fat JAR |
 | C2 | 范围只有五大能力 + 治理基线，扩展功能不进主体开发 |
 | C3 | ReAct 循环自己实现；`kuul-core` 不依赖 Spring AI，Spring AI 只出现在 `kuul-provider` 和 `kuul-tool` |
-| C4 | Spring AI 只用协议适配和 `@Tool` Schema 生成，**必须关闭内部工具执行**（`internalToolExecutionEnabled=false`） |
+| C4 | Spring AI 只用协议适配和 `@Tool` Schema 生成，**Tool 执行权只属于 `ToolExecutor`**：只调 `ChatModel.call`、不用 `ChatClient`，传给模型的只有 `DefinitionOnlyToolCallback`（2.0.3 已无 `internalToolExecutionEnabled`） |
 | C5 | 所有 Tool 调用都走 `ToolExecutor` 六步管线：默认拒绝、每次审计、不给任何 Tool 开捷径；密钥不落明文 |
 | C6 | Provider 用「名称 → 实例」显式映射，由 `ProviderRegistry` 按配置用代码创建，禁止按 Bean 类型扫描 |
 | C7 | 存储用 SQLite + `JdbcClient` + Flyway + `MEMORY.md`；不用 JPA、不用 `ddl-auto`、不引入向量库 |
@@ -93,7 +93,7 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 设计见 [docs/loop/LoopEngineering.md](docs/loop/LoopEngineering.md)。
 
 - **开工先读、收工更新** [docs/loop/STATE.md](docs/loop/STATE.md)：进度、在途工作、决策、踩过的坑。
-- Story 用 `/story-loop US-N` 推进，改站点用 `/site-loop`。
+- Story 用 `/story-loop US-N` 推进，改站点用 `/site-loop`，补工程地基（日志、格式、规约、安全检查、pre-commit）用 `/kuul-init`。
 - 每个 task 结束跑 `scripts/verify.sh --fast`（宪章守卫，秒级）；Story 结束跑全量 `scripts/verify.sh`，再让 `kuul-reviewer` subagent 独立审查。
 - 每个 task 最多修 3 次，超出就停下来问人。不能为了变绿放宽测试或守卫。
 - 提交、打 tag、push、开 PR 都要等用户明确同意。
@@ -112,6 +112,9 @@ export JAVA_HOME=~/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home
 ./mvnw -pl kuul-core -am test           # 只测某个模块（及其依赖）
 java -jar kuul-boot/target/kuul.jar --help
 java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 CLI，不含 Spring
+./mvnw spotless:apply                   # 自动格式化（google-java-format，AOSP 风格）
+./mvnw -Psecurity verify                # 依赖 CVE 扫描，需要 NVD_API_KEY，较慢
+scripts/install-hooks.sh                # 安装 pre-commit（格式 + 宪章守卫），每个 clone 自愿安装一次
 ```
 
 计划中的运行命令（尚未实现）：`init`、`chat`、`serve`、`gateway` 等，见技术方案 §9.3。DeepSeek / Kimi 的真实 Key 冒烟测试单独执行，需要 `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY`。
@@ -119,14 +122,15 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 工程约定：
 
 - groupId `io.kuul`，包名 `io.kuul.<模块名>`；版本统一在根 `pom.xml` 管理，子模块不写版本号。
-- 父 POM 继承 `spring-boot-starter-parent` 4.0.10；Spring AI 2.0.3、MCP SDK 2.1.0 通过 BOM 导入。
+- 父 POM 继承 `spring-boot-starter-parent` 4.0.10；Spring AI 2.0.3、MCP SDK 2.2.0 通过 BOM 导入。
 - 入口：`kuul-cli` 的 `io.kuul.cli.KuulCommand.main` 可独立运行（shade 出 `-exec.jar`，只含轻命令）；`kuul.jar` 的入口 `io.kuul.boot.KuulMain` 委托给 `KuulCommand.execute`，重命令再启动 `KuulApplication`（Spring）。`kuul-cli` 不能依赖 `kuul-boot`。
 - fat JAR 使用 `PropertiesLauncher`（ZIP layout），以便通过 `loader.path` 加载 `.kuul/plugins/` 下的 JAR。
 - 只用非 starter 的 Spring AI 模块（如 `spring-ai-openai`），不引入 Spring AI 的自动配置，Provider 由 `ProviderRegistry` 用代码创建（C6）。
+- 静态检查的配置在 `config/`（PMD 规则集、SpotBugs 排除、依赖扫描抑制）；排除和抑制必须逐条写原因，不能整类关掉。生产代码不用 `synchronized`（虚拟线程），用 `ReentrantLock`。
 
 ## 提交前审查清单
 
-- [ ] Spring AI 的内部工具执行已关闭（C4）
+- [ ] 没有 `ChatClient`，传给模型的 Tool 只有 `DefinitionOnlyToolCallback`，契约测试断言 Spring AI 未执行任何 Tool（C4）
 - [ ] Provider 按名称显式映射，没有按 Bean 类型扫描（C6）
 - [ ] `kuul-core` 中没有 Spring AI 的 import（C3）
 - [ ] 每条 Tool 调用路径都经过 `PolicyGuard` 和审计（C5）
@@ -135,11 +139,12 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 - [ ] 没有 JPA、`ddl-auto` 或向量库依赖（C7）
 - [ ] `tool_invocations` / `llm_calls` 真的落库（C5）
 - [ ] SKILL.md 没有被当成 Tool
+- [ ] `mvn verify` 中格式（Spotless）、编码规约（PMD，`config/pmd/kuul-ruleset.xml`）、安全检查（SpotBugs + Find Security Bugs）全绿；没有为变绿而加排除项
 
 ## 注意事项
 
 - 训练数据多以 Spring Boot 3 / Spring AI 1.x 为主，写 Boot 4 / Spring AI 2.x 时先查官方文档，不要凭记忆写 API。编译错误往往说明用了旧 API。
-- MCP 以 2026-07-28 版规范为基线，MCP 相关代码收敛在 `McpClientService`。
+- MCP 以 2026-07-28 版规范为基线（SDK 2.2.0 的 `io.modelcontextprotocol.modern` 客户端），同时用旧客户端（`io.modelcontextprotocol.client`）兼容 2025-11-25 及以前的 Server；MCP 相关代码收敛在 `McpClientService`。
 
 ## 项目官网（site/）
 

@@ -49,20 +49,22 @@
 | 运行时 | JDK 21+（推荐 25 LTS），使用虚拟线程 |
 | 应用框架 | Spring Boot 4.0.x |
 | LLM 接入 | Spring AI 2.x：`ChatModel`、`@Tool` Schema 生成；国产模型走 OpenAI 兼容协议 |
-| MCP | 官方 MCP Java SDK（Client 端），支持 stdio 和 Streamable HTTP |
+| MCP | 官方 MCP Java SDK 2.2.0（Client 端），支持 stdio 和 Streamable HTTP；以 2026-07-28 版规范为基线，兼容 2025-11-25 及以前的 Server |
 | HTTP 服务 | Spring MVC + 虚拟线程 |
 | 命令行 | Picocli |
 | 配置解析 | Jackson YAML + JSON Schema 校验 |
 | 持久化 | SQLite（xerial sqlite-jdbc）+ Spring JDBC（`JdbcClient`）+ Flyway |
 | 日志 | SLF4J + Logback，JSON 输出，`trace_id` 放在 MDC 中 |
 | 测试 | JUnit 5、WireMock（模拟 LLM 和 HTTP）、脚本化的模拟 Provider |
+| 代码规范 | Spotless + google-java-format（AOSP 风格，4 空格）管格式；《阿里巴巴 Java 开发手册》中能静态检查的条目用 PMD 7 内置规则落地（`config/pmd/kuul-ruleset.xml`）；都在 `mvn verify` 中检查 |
+| 安全扫描 | SpotBugs + Find Security Bugs（进 `mvn verify`）；OWASP Dependency-Check 扫依赖 CVE（`-Psecurity` 单独执行，CVSS ≥ 7 失败） |
 
 ### 1.2 关键技术决策
 
 | # | 决策 | 选择 | 理由 |
 |---|---|---|---|
 | D1 | Agent 引擎 | 自己实现 ReAct 循环，不用框架的 Agent 抽象 | 核心可控，循环行为可以定制 |
-| D2 | Spring AI 的使用边界 | 只用它做 Provider 协议转换和 `@Tool` 的 JSON Schema 生成；**关闭它的内部工具执行**（`internalToolExecutionEnabled=false`） | 否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计 |
+| D2 | Spring AI 的使用边界 | 只用它做 Provider 协议转换和 `@Tool` 的 JSON Schema 生成；**不让它执行 Tool**：只调用 `ChatModel.call`，不用 `ChatClient`，传给模型的 Tool 只有定义（`DefinitionOnlyToolCallback`）。Spring AI 2.0.3 的 `ChatModel` 已不在内部执行 Tool，也不再有 `internalToolExecutionEnabled` 开关 | 否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计 |
 | D3 | 版本线 | Spring Boot 4 + Spring AI 2.x；Spring AI Alibaba 不作为硬依赖 | 跟主线走，MCP 支持更完整。国产模型基本都兼容 OpenAI 协议 |
 | D4 | 执行模型 | 同步阻塞 + 虚拟线程 | 代码直观，单机能扛住几千个并发 IO 等待，不需要响应式编程 |
 | D5 | Tool 抽象 | 统一用 `KuulTool` 接口，内置 Tool、`@Tool` Bean、MCP Tool 都包装成它 | 引擎不需要知道 Tool 从哪来，治理逻辑只写一处 |
@@ -129,7 +131,7 @@ providers:
 
 - `ProviderRegistry` 在启动时，按每一条配置**用代码直接创建** `ChatModel` 实例，建立"名称 → 实例"的映射表。
 - 不靠扫描 Spring 容器里的 Bean。原因是：配置多个 Provider 时，容器里会有多个同类型的 Bean，Bean 名称也不一定等于 Provider 名称，扫描无法可靠区分。
-- `type` 首批支持 `openai-compatible` 和 `anthropic`，其他类型按需扩展。
+- 核心阶段 `type` 只支持 `openai-compatible`（DeepSeek、Kimi、本地 OpenAI 兼容服务）；`anthropic` 等其他协议属扩展阶段，按需增加。
 
 ### 3.2 ProviderService
 
@@ -193,9 +195,13 @@ providers:
 | 子模块 | 实现 |
 |---|---|
 | 会话记忆 | 委托给 `SessionStore`（SQLite） |
-| `LongTermMemory` | 操作 `.kuul/memory/MEMORY.md`，提供四个方法：`append`（自动加日期标题，加文件锁）、`load`（超过 4000 字时只保留最近的内容）、`recall(query, mode)`（核心阶段只支持 `keyword` 模式，接口已为 `semantic` 预留）、`truncateIfNeeded` |
+| `LongTermMemory` | 操作 `.kuul/memory/<profile>/<user>/MEMORY.md`（按 Profile + 用户隔离，见下文），提供四个方法：`append`（自动加日期标题，加文件锁）、`load`（超过 4000 字时只保留最近的内容）、`recall(query, mode)`（核心阶段只支持 `keyword` 模式，接口已为 `semantic` 预留）、`truncateIfNeeded` |
 | `MemoryTools` | 把 `save_memory` / `recall_memory` 作为内置 Tool 注册，和其他 Tool 一样走同一条管线 |
 
+- **按 Profile + 用户隔离**：每个 (Profile, 用户) 组合一份 `MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。
+  - 用户与 Session 一致：CLI 取操作系统用户；REST 取调用方传入的 `userId`，未传时取 API Key 标识。
+  - 用户 ID 会拼进路径，因此只允许 `[A-Za-z0-9._@-]`、长度 1–64，且不能是 `.` 或 `..`，不合法时直接拒绝（REST 返回 400），不做转义；拼接后的路径同样校验必须落在 `.kuul/memory/` 内。
+  - 隔离防的是用户之间、Agent 之间的串扰，不防恶意集成方：持有有效 API Key 的系统被视为受信方，可以代表任意 `userId` 调用。
 - **不缓存**：每轮都重新读 `MEMORY.md`。这样 `save_memory` 写入后，下一轮马上可见。文件只有几 KB，读一次约 1–2 毫秒。扩展阶段再加内存缓存，并监听文件变更使缓存失效。
 - **文件格式**：Markdown 列表，每条记忆带日期标题，不强制结构，由 LLM 自己理解。
 - **`USER.md` 与 `MEMORY.md` 的区别**：
@@ -242,6 +248,7 @@ crm:
     Authorization: "Bearer ${CRM_TOKEN}"
 ```
 
+- **协议版本**：SDK 2.2.0 有两套客户端，新客户端（`modern` 包）只连 2026-07-28 版 Server，旧客户端只连 2025-11-25 及以前的 Server，两者不会自动回退。`mcp_servers.yaml` 的 `protocol` 字段可取 `auto`（默认，先用新客户端，Server 不支持时退回旧客户端）、`2026-07-28` 或 `2025-11-25`。
 - **Server 不可用**：在日志里标记，并在后台按退避策略重连。不阻断启动，这个 Server 的工具暂时不注册。
 - **SKILL.md 不是 Tool**：它本质上是 prompt 的输入，所以由 `ContextLoader` 负责加载（见 9.2），不放在 Tool 模块。
   - frontmatter 遵循 Agent Skills 标准（`name`、`description`）；
@@ -266,7 +273,8 @@ crm:
 |---|---|
 | `WebServer` | `kuul serve` 启动，默认端口 8080，开启虚拟线程（`spring.threads.virtual.enabled=true`） |
 | 6 个 Controller | Session、Agent、Profile、Memory、Tool、System。只负责参数校验和响应包装，业务逻辑委托给 `AgentService` 等服务 |
-| `ApiKeyFilter` | 校验 `Authorization: Bearer <key>`。Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较；`/health` 免鉴权。扩展阶段可以直接换成 Spring Security 的过滤器链 |
+| `TlsConfigurer` | 可选的内置 HTTPS：`kuul.yaml` 的 `server.tls` 段配置 PEM 证书和私钥，或 keystore + `keystore_password: ${ENV}`，映射为 Spring Boot SSL bundle。未开启时只监听 HTTP；证书不存在或口令缺失时启动失败并报出字段路径。也可以由前置反向代理（如 Nginx）终止 TLS，部署文档给出示例 |
+| `ApiKeyFilter` | 校验 `Authorization: Bearer <key>`。Key 从环境变量 `KUUL_API_KEYS` 读取，用常量时间比较；`/health` 免鉴权。除 `/health` 外每次请求都写一条 `api_access` 审计（成功、失败、被拒都记）。扩展阶段可以直接换成 Spring Security 的过滤器链 |
 | `GlobalExceptionHandler` | 统一返回 `{code, message, traceId, timestamp}` |
 | 系统端点 | `/health` 检查数据库和各 Provider 的连通性（结果缓存 30 秒），任何一项不可用都返回 503；`/info` 返回版本、已加载的 Profile 数量、MCP Server 的连接状态 |
 
@@ -278,6 +286,8 @@ crm:
 | 请求与返回上限 | 单条消息最大 32KB；查询会话历史时最多返回最近 100 条 |
 | 超时 | 每次 Agent 调用最长 60 秒 |
 | CORS | 默认关闭，需要时通过配置开放 |
+| HTTPS | 内置 TLS 可选开启，默认 HTTP。以明文 HTTP 对外暴露时 API Key 可被窃听，生产环境应开启 TLS 或放在终止 TLS 的反向代理之后 |
+| `/memory` | 必须带 `profile` 和 `userId` 参数，返回该组合的 `MEMORY.md` |
 
 ---
 
@@ -296,6 +306,7 @@ crm:
 |---|---|
 | `trace_id` · `timestamp` | 串联同一次请求的链路，记录发生时间 |
 | `actor` | CLI 调用记操作系统用户，API 调用记 API Key 的 ID |
+| `user_id` | 终端用户：CLI 同 `actor`；REST 为调用方传入的 `userId`（未传时同 `actor`） |
 | `tenant_id` | 核心阶段固定为 `default`，为多租户预留 |
 | `profile` · `action` · `target` | 哪个 Agent、做了什么、对象是谁 |
 | `summary` · `outcome` | 脱敏后的参数摘要、结果状态 |
@@ -313,12 +324,12 @@ crm:
 
 ```text
 .kuul/
-├── kuul.yaml            # Provider、沙箱、服务端口
+├── kuul.yaml            # Provider、沙箱、服务端口与 TLS
 ├── mcp_servers.yaml
 ├── AGENTS.md  SOUL.md  USER.md
 ├── profiles/default.yaml
 ├── skills/<name>/SKILL.md
-├── memory/MEMORY.md
+├── memory/<profile>/<user>/MEMORY.md   # 按 Profile + 用户隔离
 ├── plugins/             # @Tool Bean 的 JAR
 ├── data/kuul.db
 └── logs/{app,audit}/
@@ -461,6 +472,7 @@ settings:
   - 用 WireMock 模拟 OpenAI 兼容接口和外部 HTTP 服务；
   - 用一个本地 stdio MCP 测试 Server 验证 MCP 链路。
 - **端到端测试**：需求分析第 6 章的 5 个 Demo 各对应一个 E2E 用例。只有 DeepSeek 和 Kimi 的真实 Key 冒烟测试单独执行。
+- **静态检查**：`mvn verify` 同时跑格式（Spotless）、编码规约（PMD）和安全检查（SpotBugs + Find Security Bugs），任一不过构建即失败；`scripts/verify.sh --fast` 的宪章守卫另外禁止 `kuul-cli`、`kuul-channel` 以外的模块使用 `System.out` / `printStackTrace`。依赖 CVE 扫描较慢，由 `-Psecurity` 和每周的 CI 任务执行。
 
 ### 13.3 为扩展阶段预留的扩展点
 
@@ -486,6 +498,6 @@ settings:
 | Spring AI 2.x 的 API 还在演进 | Spring AI 只出现在 `kuul-provider` 和 `kuul-tool` 两个适配模块；升级时只改适配层 |
 | 各家模型的 Function Calling 行为不一致 | 每个 Provider 都必须通过同一套 ReAct 契约测试，才算支持 |
 | SQLite 写竞争 | 单写线程 + WAL；压测验证 100 个并发 Session |
-| MCP 规范和 SDK 在变化 | MCP 相关代码收敛在 `McpClientService`；以 2026-07-28 版规范为基线 |
+| MCP 规范和 SDK 在变化 | MCP 相关代码收敛在 `McpClientService`；以 2026-07-28 版规范为基线，同时兼容旧版 Server；SDK 计划在 2.3.0 支持同一端点双版本，届时再评估 |
 | 通过 Tool 输出进行提示注入 | Tool 输出用分隔标记包裹；默认拒绝 + 白名单限制破坏范围；高风险 Tool 必须显式授权 |
 | 应用层沙箱不是真正的隔离 | 采用 6.3 的加固措施；对外声明核心阶段不适合高敏感生产场景 |

@@ -24,6 +24,11 @@ sandbox:              # global ceiling; Profiles can only narrow it
 
 server:
   port: 8080
+  tls:                   # optional built-in HTTPS, off by default
+    enabled: false
+    cert: ./certs/server.crt
+    key: ./certs/server.key
+    # or keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
 ```
 
 ## Profile

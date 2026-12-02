@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs / Find Security Bugs exclusions.
+  Each entry: one class + one bug pattern, with a comment explaining why it is a false positive.
+  Never exclude a whole package or a pattern across the codebase.
+  Sandbox code (shell, file, HTTP tools) is the main target of Find Security Bugs: treat its warnings as real first.
+-->
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/release-3.1/spotbugs/etc/findbugsfilter.xsd">
+</FindBugsFilter>

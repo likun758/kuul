@@ -53,7 +53,7 @@ Skill 本质上是 prompt 的输入：一段描述“怎么用哪些工具完成
 ├── AGENTS.md  SOUL.md  USER.md
 ├── profiles/            # 每个 Agent 一份 YAML
 ├── skills/<name>/SKILL.md
-├── memory/MEMORY.md     # 长期记忆
+├── memory/<profile>/<user>/MEMORY.md   # 长期记忆，按 Profile + 用户隔离
 ├── plugins/             # @Tool Bean 的 JAR
 ├── data/kuul.db         # SQLite
 └── logs/{app,audit}/    # 应用日志与审计日志

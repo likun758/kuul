@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# kuul pre-commit hook: formatting + constitution guards (seconds).
+# Install with scripts/install-hooks.sh. Skip once with: git commit --no-verify
+set -u
+cd "$(git rev-parse --show-toplevel)"
+
+if [ -z "${JAVA_HOME:-}" ] && [ -d "$HOME/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home" ]; then
+  export JAVA_HOME="$HOME/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home"
+fi
+
+if git diff --cached --name-only | grep -q '\.java$'; then
+  if ! ./mvnw -q -B -ntp spotless:check >/dev/null 2>&1; then
+    echo "pre-commit: Java formatting is off. Run ./mvnw spotless:apply, then git add the changes." >&2
+    exit 1
+  fi
+fi
+
+log=$(mktemp)
+if ! scripts/verify.sh --fast >"$log" 2>&1; then
+  grep -E 'FAIL|^          ' "$log" >&2
+  rm -f "$log"
+  echo "pre-commit: constitution guards failed (scripts/verify.sh --fast)." >&2
+  exit 1
+fi
+rm -f "$log"

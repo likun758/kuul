@@ -23,7 +23,7 @@
 | # | 决策 | 选择 | 理由 |
 |---|---|---|---|
 | D1 | Agent 引擎 | 自己实现 ReAct 循环 | 核心可控，循环行为可以定制 |
-| D2 | Spring AI 的边界 | 只做 Provider 协议转换和 `@Tool` Schema 生成，**关闭内部工具执行** | 否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计 |
+| D2 | Spring AI 的边界 | 只做 Provider 协议转换和 `@Tool` Schema 生成，**不让它执行 Tool** | 否则 Tool 会被执行两次，还会绕过 kuul 的策略和审计 |
 | D3 | 版本线 | Spring Boot 4 + Spring AI 2.x | 跟主线走；国产模型基本都兼容 OpenAI 协议 |
 | D4 | 执行模型 | 同步阻塞 + 虚拟线程 | 代码直观，单机能扛住几千个并发 IO 等待 |
 | D5 | Tool 抽象 | 统一的 `KuulTool` 接口 | 引擎不需要知道 Tool 从哪来，治理逻辑只写一处 |

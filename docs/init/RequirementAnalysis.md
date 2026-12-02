@@ -101,7 +101,7 @@ kuul 的需求分三档：
 | 层 | 核心阶段 | 扩展阶段 |
 |---|---|---|
 | 会话记忆 | Session 持久化；超出上下文窗口时截断早期对话 | 摘要压缩 |
-| 长期记忆 | 单个 `MEMORY.md` 文件，启动时整体注入；内置 `save_memory` / `recall_memory`（关键词检索），何时记忆由 LLM 自行决定 | 自动抽取、向量检索、Memory Wiki |
+| 长期记忆 | 每个 Profile + 用户一份 `MEMORY.md` 文件，每轮整体注入；内置 `save_memory` / `recall_memory`（关键词检索），何时记忆由 LLM 自行决定 | 自动抽取、向量检索、Memory Wiki |
 | 情景记忆 | — | 记录任务过程中的决策与结果 |
 
 ### 3.4 能力四：Tool 体系
@@ -182,7 +182,7 @@ REST API 是业务系统集成 kuul 的唯一通道。核心阶段同步返回�
 |---|---|---|
 | Profile | `profiles/*.yaml` | Agent 定义 |
 | Session | 嵌入式数据库 | 对话历史与上下文，状态为 active / archived |
-| Memory | `memory/MEMORY.md` | 长期记忆，纯文本追加 |
+| Memory | `memory/<profile>/<user>/MEMORY.md` | 长期记忆，按 Profile + 用户隔离，纯文本追加 |
 | ToolInvocation | 嵌入式数据库 | 每次 Tool 调用的参数、状态（含 denied）、结果和耗时 |
 | LlmCall | 嵌入式数据库 | 每次模型调用的 Provider、模型、Token 用量和延迟，是成本统计的依据 |
 | AuditEvent | `logs/audit/*.jsonl` | 审计留痕 |
