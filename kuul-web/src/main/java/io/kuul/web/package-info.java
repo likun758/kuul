@@ -1,4 +1,2 @@
-/**
- * REST API: controllers, ApiKeyFilter and GlobalExceptionHandler.
- */
+/** REST API: controllers, ApiKeyFilter and GlobalExceptionHandler. */
 package io.kuul.web;
