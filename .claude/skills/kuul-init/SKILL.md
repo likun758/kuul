@@ -2,7 +2,7 @@
 name: kuul-init
 description: >-
   给 kuul 已有的 10 模块骨架补齐工程地基：结构化日志、`.editorconfig`、Google 格式（Spotless）、
-  阿里编码规约（P3C）、代码安全检查（SpotBugs + Find Security Bugs、OWASP Dependency-Check）、
+  阿里编码规约（PMD 7 规则集）、代码安全检查（SpotBugs + Find Security Bugs、OWASP Dependency-Check）、
   宪章守卫补充、CI 与 pre-commit。幂等，只补缺的部分。当用户说「初始化工程地基 / 加开发规范 /
   加格式化 / 加代码安全检查 / 加 pre-commit」或输入 /kuul-init 时使用。不实现任何业务功能。
 ---
@@ -25,7 +25,8 @@ description: >-
 | 统一响应体 `ApiResponse<T>` | 契约 [rest-api.md](../../../specs/001-core-runtime/contracts/rest-api.md) 规定成功时直接返回资源，只有错误用统一结构 `{code, message, traceId, timestamp}` |
 | `GlobalExceptionHandler`、错误码 | 属于 US-5（kuul-web），按契约实现，不提前做 |
 | logstash-logback-encoder | Boot 4 自带结构化日志（`logging.structured.*`），不需要额外依赖 |
-| Checkstyle（`google_checks.xml`） | 格式由 Spotless 负责，命名等规约由 P3C 负责；`google_checks` 默认 2 空格缩进，和现有代码（AOSP，4 空格）冲突 |
+| Checkstyle（`google_checks.xml`） | 格式由 Spotless 负责，命名等规约由 PMD 规则集负责；`google_checks` 默认 2 空格缩进，和现有代码（AOSP，4 空格）冲突 |
+| p3c-pmd（阿里官方 PMD 插件） | 基于 PMD 6，读不了 JDK 21 的 class 文件，会静默跳过文件而构建仍绿（2026-12-02 实测，见 STATE.md） |
 | 每步自动 `git commit` | 提交、打 tag、push 都要用户明确同意（CLAUDE.md） |
 
 ## 0. 开工前
@@ -70,13 +71,16 @@ description: >-
 - 第一次接入时跑 `./mvnw spotless:apply`，**格式化改动单独成一个提交**（等用户同意），不和配置改动混在一起，方便审查。
 - google-java-format 在 JDK 21+ 上运行需要 `--add-exports`；Spotless 通常自己处理。若 `check` 报模块访问错误，按 Spotless 文档在 `.mvn/jvm.config` 里补，不要关掉检查。
 
-## 6. 编码规约：阿里 P3C（挂在 PMD 上）
+## 6. 编码规约：阿里手册 → PMD 7 规则集
 
-- `maven-pmd-plugin` + 依赖 `com.alibaba.p3c:p3c-pmd`，规则集用 `rulesets/java/ali-*.xml`（至少 `ali-naming`、`ali-concurrent`、`ali-exception`、`ali-flowcontrol`、`ali-set`、`ali-oop`、`ali-other`、`ali-constant`）。`check` 绑定到 `verify`，`failOnViolation=true`，`printFailingErrors=true`。
-- **兼容性闸门，必须先验证**：p3c-pmd 最后的版本基于 PMD 6，而新版 `maven-pmd-plugin` 用 PMD 7；PMD 6 可能解析不了 JDK 21 语法（record 模式、switch 模式匹配等）。接入后写一个用到这些语法的探针类跑 `./mvnw -pl kuul-core pmd:check`：
-  - 能跑通：锁定这组插件、PMD、p3c 版本，在 STATE.md 记录原因；
-  - 跑不通：**停下来问用户**，给出选项（例如：PMD 7 + 把需要的阿里规则移植成 PMD 7 规则；或只用 IDE 的阿里规约插件做提示、不进构建）。不要为了变绿去降低 `java.version` 或排除源文件。
-- 和格式冲突时以 google-java-format 为准（它能自动修）。在 `config/pmd/exclusions.xml` 排除的规则必须逐条写原因，不允许整类禁用。
+- `maven-pmd-plugin`（用 PMD 7 的最新版），通过插件依赖把 `pmd-core` / `pmd-java` / `pmd-javascript` / `pmd-jsp` 锁到最新 PMD 7；规则集是仓库里的 `config/pmd/kuul-ruleset.xml`。`check` 绑定到 `verify`，`failOnViolation=true`、`printFailingErrors=true`、**`skipPmdError=false`**（解析失败必须让构建失败，不能静默跳过）、`includeTests=false`。
+- 规则集只引用 PMD 内置规则，每条规则上方注明对应的手册章节（命名风格、常量定义、OOP、集合、并发、控制语句、异常、日志、安全）；项目自加的规则标"kuul"。已有规则集时只补缺，不删规则。
+- 两条 kuul 特有的取舍，改动前先问用户：
+  - `AvoidCatchingGenericException` 不禁 `Exception` / `RuntimeException`：`ToolExecutor` 和 ReAct 循环必须把一切异常转成 `ToolResult`；
+  - 禁 `synchronized`（方法级和语句级）：虚拟线程上会钉住载体线程，用 `ReentrantLock`。
+- 加规则前，先从本机 `pmd-java` jar 的 `category/java/*.xml` 确认规则名存在、没有被标 `deprecated`；被废弃的换成 PMD 推荐的替代规则。
+- **不要换回 p3c-pmd**：它基于 PMD 6，见上方「不做什么」。如果将来要覆盖 PMD 内置规则表达不了的条目，先问用户是否值得自写 PMD 7 规则。
+- 和格式冲突时以 google-java-format 为准（它能自动修）。个别误报在代码处用 `@SuppressWarnings("PMD.<Rule>")` 并写原因，不在规则集里整条关掉。
 
 ## 7. 代码安全检查
 
@@ -114,7 +118,7 @@ description: >-
 2. `scripts/verify.sh` 全量绿。
 3. 负面探针，每个都要看到构建失败、再删掉探针：
    - 一行格式错误 → `spotless:check` 失败；
-   - 一个违反阿里命名规约的类（如小写开头的类名）→ PMD 失败；
+   - 一个违反阿里命名规约的类（如小写开头的类名）→ PMD 失败（`ClassNamingConventions`）；
    - `Runtime.getRuntime().exec("ls " + arg)` → SpotBugs（Find Security Bugs `COMMAND_INJECTION`）失败；
    - 非 cli / channel 模块里的 `System.out.println` → `verify.sh --fast` 失败。
 4. `java -jar kuul-boot/target/kuul.jar --version` 仍然可用，jar 体积变化不超过几十 KB（检查插件没把东西打进 fat JAR）。
@@ -122,7 +126,7 @@ description: >-
 
 ## 11. 收尾
 
-1. 更新 `docs/loop/STATE.md`：进度（工程地基完成）、拍板的决策（风格、插件版本、P3C 兼容结论、CVSS 阈值）、踩过的坑。
+1. 更新 `docs/loop/STATE.md`：进度（工程地基完成）、拍板的决策（风格、插件版本、规则集取舍、CVSS 阈值）、踩过的坑。
 2. 同步 `CLAUDE.md`「构建与测试」：`spotless:apply`、`-Psecurity`、`install-hooks.sh` 的用法；「提交前审查清单」加"`verify` 中格式、规约、安全检查全绿"。
 3. 向用户汇报：改了哪些文件、每步的验证输出、跳过了什么、哪些需要用户决定（如 CI 上加守卫、`NVD_API_KEY` Secret）。
 4. **问用户再提交**。建议分两个提交：① 工具配置和文档；② `spotless:apply` 的格式化改动。
@@ -132,7 +136,7 @@ description: >-
 - [ ] 骨架检查通过（10 模块、两个 jar 可用、`verify.sh --fast` 绿）
 - [ ] 结构化 JSON 日志带 `trace_id`，开发 profile 可读；T007 已勾
 - [ ] `.editorconfig` 就位
-- [ ] Spotless（AOSP）、P3C、SpotBugs + Find Security Bugs 都绑定到 `verify` 并生效（负面探针证明）
+- [ ] Spotless（AOSP）、PMD 7 规则集、SpotBugs + Find Security Bugs 都绑定到 `verify` 并生效（负面探针证明）
 - [ ] Dependency-Check 在 `-Psecurity` 和 `security.yml` 中可用，密钥只走环境变量 / Secret
 - [ ] `verify.sh` 新守卫生效，CI / pre-commit 脚本就位
 - [ ] 技术方案、CLAUDE.md、STATE.md 已同步

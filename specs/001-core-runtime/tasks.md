@@ -44,7 +44,7 @@ description: "Task list for kuul core runtime (five capabilities + governance ba
 - [ ] T004 [P] Add `com.networknt:json-schema-validator` (no explicit version: align with the 3.0.8 that MCP SDK 2.2.0 brings, research R3) to `kuul-governance/pom.xml`
 - [ ] T005 [P] Add a `smoke` Maven profile to `kuul-provider/pom.xml`: default Surefire run excludes `**/*SmokeTest.java`; `-Psmoke` runs only them
 - [ ] T006 [P] Add `kuul-governance` and `kuul-storage` dependencies to `kuul-cli/pom.xml` (light commands read profiles / SQLite without Spring); confirm the shaded `-exec.jar` still builds and `kuul-cli` still does not depend on `kuul-boot` (verify.sh C1)
-- [ ] T007 [P] Enable JSON structured logging with `trace_id` from MDC in `kuul-boot/src/main/resources/application.yaml` (look up the Boot 4 `logging.structured.*` property names first; app logs to `.kuul/logs/app/`)
+- [x] T007 [P] Enable JSON structured logging with `trace_id` from MDC in `kuul-boot/src/main/resources/application.yaml` (look up the Boot 4 `logging.structured.*` property names first; app logs to `.kuul/logs/app/`)
 
 ---
 

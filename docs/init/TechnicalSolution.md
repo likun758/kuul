@@ -56,6 +56,8 @@
 | 持久化 | SQLite（xerial sqlite-jdbc）+ Spring JDBC（`JdbcClient`）+ Flyway |
 | 日志 | SLF4J + Logback，JSON 输出，`trace_id` 放在 MDC 中 |
 | 测试 | JUnit 5、WireMock（模拟 LLM 和 HTTP）、脚本化的模拟 Provider |
+| 代码规范 | Spotless + google-java-format（AOSP 风格，4 空格）管格式；《阿里巴巴 Java 开发手册》中能静态检查的条目用 PMD 7 内置规则落地（`config/pmd/kuul-ruleset.xml`）；都在 `mvn verify` 中检查 |
+| 安全扫描 | SpotBugs + Find Security Bugs（进 `mvn verify`）；OWASP Dependency-Check 扫依赖 CVE（`-Psecurity` 单独执行，CVSS ≥ 7 失败） |
 
 ### 1.2 关键技术决策
 
@@ -470,6 +472,7 @@ settings:
   - 用 WireMock 模拟 OpenAI 兼容接口和外部 HTTP 服务；
   - 用一个本地 stdio MCP 测试 Server 验证 MCP 链路。
 - **端到端测试**：需求分析第 6 章的 5 个 Demo 各对应一个 E2E 用例。只有 DeepSeek 和 Kimi 的真实 Key 冒烟测试单独执行。
+- **静态检查**：`mvn verify` 同时跑格式（Spotless）、编码规约（PMD）和安全检查（SpotBugs + Find Security Bugs），任一不过构建即失败；`scripts/verify.sh --fast` 的宪章守卫另外禁止 `kuul-cli`、`kuul-channel` 以外的模块使用 `System.out` / `printStackTrace`。依赖 CVE 扫描较慢，由 `-Psecurity` 和每周的 CI 任务执行。
 
 ### 13.3 为扩展阶段预留的扩展点
 

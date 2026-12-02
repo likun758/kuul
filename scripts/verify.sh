@@ -112,6 +112,16 @@ forbid "C7  no vector store" \
 forbid "C1  kuul-cli does not depend on kuul-boot" \
   '<artifactId>kuul-boot</artifactId>' kuul-cli/pom.xml
 
+# Logging goes through SLF4J. Only the terminal-facing modules (kuul-cli: Picocli output,
+# kuul-channel: interactive chat) may write to stdout / stderr. Production code only.
+logs=""
+for m in kuul-core kuul-provider kuul-memory kuul-tool kuul-governance kuul-storage kuul-web kuul-boot; do
+  [ -d "$m/src/main" ] || continue
+  h=$(src_grep 'System\.(out|err)\b|\.printStackTrace\(' "$m/src/main")
+  [ -n "$h" ] && logs="$logs$h"$'\n'
+done
+if [ -n "$logs" ]; then bad "LOG no System.out / printStackTrace outside kuul-cli / kuul-channel" "$logs"; else ok "LOG no System.out / printStackTrace outside kuul-cli / kuul-channel"; fi
+
 secrets=$(git grep -nIE '(sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- . ':!scripts/verify.sh' 2>/dev/null)
 if [ -n "$secrets" ]; then bad "C5  no plaintext secrets in tracked files" "$secrets"; else ok "C5  no plaintext secrets in tracked files"; fi
 
@@ -144,8 +154,8 @@ else
     export JAVA_HOME="$HOME/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home"
   fi
   log=$(mktemp)
-  if ./mvnw -q -B verify >"$log" 2>&1; then ok "Maven verify (compile, test, package)"
-  else bad "Maven verify (compile, test, package)" "$(tail -30 "$log")"; fi
+  if ./mvnw -q -B verify >"$log" 2>&1; then ok "Maven verify (compile, test, package, format, coding rules, SpotBugs)"
+  else bad "Maven verify (compile, test, package, format, coding rules, SpotBugs)" "$(tail -30 "$log")"; fi
   rm -f "$log"
 
   if [ "$SITE" = 1 ] && [ -d site ]; then

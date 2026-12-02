@@ -6,3 +6,23 @@ spring:
       enabled: true
   main:
     banner-mode: off
+
+# Application logs: JSON (logstash format) to file; MDC keys such as trace_id become top-level fields.
+# kuul.workspace is set from --workspace (default .kuul/).
+logging:
+  file:
+    path: ${kuul.workspace:.kuul}/logs/app
+  structured:
+    format:
+      file: logstash
+
+---
+# Console is JSON too, except under the dev profile (-Dspring.profiles.active=dev), which keeps the readable pattern.
+spring:
+  config:
+    activate:
+      on-profile: "!dev"
+logging:
+  structured:
+    format:
+      console: logstash
