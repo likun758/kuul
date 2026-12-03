@@ -142,6 +142,7 @@ providers:
 - **每次调用都写一条 `llm_calls` 记录**：Provider、模型、Token、延迟、状态。
 - **故障处理**：
   - 失败统一包装成 `ProviderException`，对外返回 503；
+  - 适配层不做隐式重试（每次尝试都对应一条 `llm_calls` 记录）；单次请求超时由 Provider 的可选 `timeout` 配置（默认 60 秒）；
   - 核心阶段不做 fallback，但 Profile 中预留了 `provider.fallback` 字段。
 
 ---

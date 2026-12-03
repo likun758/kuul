@@ -111,7 +111,7 @@ export JAVA_HOME=~/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home
 ./mvnw test                             # 只跑测试
 ./mvnw -pl kuul-core -am test           # 只测某个模块（及其依赖）
 java -jar kuul-boot/target/kuul.jar --help
-java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 CLI，不含 Spring
+java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 CLI，不启动 Spring 上下文
 ./mvnw spotless:apply                   # 自动格式化（google-java-format，AOSP 风格）
 ./mvnw -Psecurity verify                # 依赖 CVE 扫描，需要 NVD_API_KEY，较慢
 scripts/install-hooks.sh                # 安装 pre-commit（格式 + 宪章守卫），每个 clone 自愿安装一次

@@ -13,6 +13,7 @@ providers:
     base_url: https://api.deepseek.com
     api_key: ${DEEPSEEK_API_KEY}
     model: deepseek-chat
+    # timeout: 60s          # optional: per-request timeout
 
 sandbox:              # global ceiling; Profiles can only narrow it
   file:

@@ -18,6 +18,7 @@ providers:
     base_url: https://api.deepseek.com
     api_key: ${DEEPSEEK_API_KEY}
     model: deepseek-chat
+    # timeout: 60s                   # 可选，单次请求超时；不做隐式重试，每次尝试对应一条 llm_calls 记录
 sandbox:                              # 全局上限，Profile 只能收窄
   file:
     allowed_paths: [./workspace]

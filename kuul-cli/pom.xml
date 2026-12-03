@@ -19,6 +19,14 @@
             <artifactId>kuul-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-governance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-storage</artifactId>
+        </dependency>
+        <dependency>
             <groupId>info.picocli</groupId>
             <artifactId>picocli</artifactId>
         </dependency>

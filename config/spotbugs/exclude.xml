@@ -9,4 +9,11 @@
         xmlns="https://github.com/spotbugs/filter/3.0.0"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/release-3.1/spotbugs/etc/findbugsfilter.xsd">
+    <!-- The audit sink is an injected, intentionally shared collaborator (every call writes to the
+         same sink); keeping a reference to it is the point, not a leaked internal. -->
+    <Match>
+        <Class name="io.kuul.provider.RecordingProviderService"/>
+        <Field name="audit"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
 </FindBugsFilter>
