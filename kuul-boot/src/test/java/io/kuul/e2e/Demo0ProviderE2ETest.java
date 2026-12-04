@@ -12,8 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.kuul.boot.KuulApplication;
 import io.kuul.core.CallContext;
-import io.kuul.core.audit.InMemoryLlmCallRecorder;
-import io.kuul.core.audit.LlmCall;
 import io.kuul.core.model.Message;
 import io.kuul.core.model.ToolSpec;
 import io.kuul.core.provider.ProviderRegistry;
@@ -107,17 +105,23 @@ class Demo0ProviderE2ETest {
                         assertThat(c.arguments().path("city").asString()).isEqualTo("Beijing");
                     });
 
-            // (3) exactly one LlmCall per call, with status, tokens and latency
-            List<LlmCall> calls = ctx.getBean(InMemoryLlmCallRecorder.class).calls();
+            // (3) exactly one llm_calls row per call, with status, tokens and latency (SQLite)
+            List<java.util.Map<String, Object>> calls =
+                    ctx.getBean(io.kuul.storage.KuulDatabase.class)
+                            .jdbc()
+                            .sql("select * from llm_calls order by rowid")
+                            .query()
+                            .listOfRows();
             assertThat(calls)
-                    .extracting(LlmCall::provider)
+                    .extracting(c -> c.get("provider"))
                     .containsExactly("deepseek", "kimi", "kimi");
             assertThat(calls)
                     .allSatisfy(c -> {
-                        assertThat(c.status()).isEqualTo(LlmCall.Status.OK);
-                        assertThat(c.promptTokens()).isEqualTo(9);
-                        assertThat(c.completionTokens()).isEqualTo(4);
-                        assertThat(c.latencyMs()).isGreaterThanOrEqualTo(0);
+                        assertThat(c.get("status")).isEqualTo("ok");
+                        assertThat(c.get("prompt_tokens")).isEqualTo(9);
+                        assertThat(c.get("completion_tokens")).isEqualTo(4);
+                        assertThat(((Number) c.get("latency_ms")).longValue())
+                                .isGreaterThanOrEqualTo(0);
                     });
 
             // (4) keys reach the endpoints, and nowhere else

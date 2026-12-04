@@ -60,7 +60,9 @@ public final class AgentServiceImpl implements AgentService {
 
     @Override
     public AgentResponse process(AgentRequest request) {
-        try (TraceContext.Scope scope = TraceContext.open(TraceContext.newTraceId())) {
+        // one trace id per request: reuse the caller's (e.g. the REST request's), else start one
+        try (TraceContext.Scope scope =
+                TraceContext.open(TraceContext.current().orElseGet(TraceContext::newTraceId))) {
             Message userMessage;
             try {
                 userMessage = Message.user(request.message());

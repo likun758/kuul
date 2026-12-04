@@ -35,7 +35,7 @@
 
 ### SessionController
 
-**POST /sessions** → 201
+**POST /sessions** → 201（每次新建；同一用户可同时有多个活跃 REST 会话）
 
 ```json
 // request

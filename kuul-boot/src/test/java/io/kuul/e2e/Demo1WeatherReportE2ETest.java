@@ -16,15 +16,12 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.kuul.boot.KuulApplication;
 import io.kuul.cli.KuulCommand;
 import io.kuul.core.agent.AgentService;
-import io.kuul.core.audit.InMemoryToolInvocationRecorder;
-import io.kuul.core.audit.ToolInvocation;
 import io.kuul.core.model.AgentRequest;
 import io.kuul.core.model.AgentResponse;
 import io.kuul.core.model.Channel;
 import io.kuul.core.model.Message;
 import io.kuul.core.model.Session;
 import io.kuul.core.model.UserId;
-import io.kuul.core.session.InMemorySessionStore;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
@@ -268,7 +265,7 @@ class Demo1WeatherReportE2ETest {
             assertThat(r.stopReason()).isEqualTo(AgentResponse.StopReason.FINAL_ANSWER);
             assertThat(r.iterations()).isEqualTo(3);
             Session session =
-                    ctx.getBean(InMemorySessionStore.class)
+                    ctx.getBean(io.kuul.core.session.SessionStore.class)
                             .findActive(Channel.CLI, user, "default")
                             .orElseThrow();
             assertThat(session.messages())
@@ -282,16 +279,23 @@ class Demo1WeatherReportE2ETest {
                             Message.Role.ASSISTANT);
             assertThat(session.messages().get(2).toolCallId()).isEqualTo("call_1");
             assertThat(session.messages().get(4).toolCallId()).isEqualTo("call_2");
-            List<ToolInvocation> calls =
-                    ctx.getBean(InMemoryToolInvocationRecorder.class).invocations();
+            // tool_invocations rows really landed in SQLite
+            List<java.util.Map<String, Object>> calls =
+                    ctx.getBean(io.kuul.storage.KuulDatabase.class)
+                            .jdbc()
+                            .sql(
+                                    "select * from tool_invocations where trace_id = ?"
+                                            + " order by rowid")
+                            .param(r.traceId())
+                            .query()
+                            .listOfRows();
             assertThat(calls)
-                    .extracting(ToolInvocation::toolName)
+                    .extracting(c -> c.get("tool_name"))
                     .containsExactly("http_get", "write_file");
             assertThat(calls)
                     .allSatisfy(c -> {
-                        assertThat(c.traceId()).isEqualTo(r.traceId());
-                        assertThat(c.sessionId()).isEqualTo(session.sessionId());
-                        assertThat(c.status()).isEqualTo(ToolInvocation.Status.COMPLETED);
+                        assertThat(c.get("session_id")).isEqualTo(session.sessionId());
+                        assertThat(c.get("status")).isEqualTo("completed");
                     });
         }
     }

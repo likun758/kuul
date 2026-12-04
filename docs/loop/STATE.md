@@ -4,7 +4,7 @@
 >
 > 只记录无法从代码和 git 历史推出来的东西：进度、在途工作、已拍板的决策、待人决定的问题、踩过的坑。规则见 [LoopEngineering.md](LoopEngineering.md) §4。
 
-**最后更新**：2026-12-04 · **当前阶段**：US-3、US-4 代码完成、待提交；下一个是 US-5
+**最后更新**：2026-12-04 · **当前阶段**：US-5 审查通过、待提交；核心阶段 5 个 Story 全部实现
 
 ## 进度
 
@@ -18,31 +18,35 @@
 | 工程地基 | ✅ 完成 | PR #4 已合并 | `/kuul-init`：JSON 日志（T007）、`.editorconfig`、Spotless（AOSP）、PMD 7 编码规约、SpotBugs + Find Security Bugs、`-Psecurity` 依赖扫描、`security.yml`、pre-commit |
 | US-1 对接 LLM | ✅ 完成 | tag `us-1`，PR [#5](https://github.com/likun758/kuul/pull/5) 已合并 | T001–T038a 完成；契约测试 + Demo 0 E2E 绿；DeepSeek 真实冒烟通过；Kimi 暂以 WireMock 模拟（Demo 0），真实冒烟待补 |
 | US-2 ReAct + 治理骨架 | ✅ 完成 | tag `us-2`，PR [#6](https://github.com/likun758/kuul/pull/6) 已合并 | T039–T070；Demo 1 E2E 绿，真实 DeepSeek + wttr.in 跑通 |
-| US-3 Memory | ✅ 完成（待提交） | 分支 `001-core-runtime-us3-us4`（未提交） | T071–T079；Demo 2 E2E 绿（重启 + 用户 / Profile 隔离）；审查 BLOCK → PASS |
-| US-4 Tool + 沙箱 | ✅ 完成（待提交） | 同上分支（未提交） | T080–T103；Demo 3 + SandboxBypassTest 绿；审查 BLOCK → BLOCK（shell 参数，问过用户）→ PASS |
-| US-5 Web + 收口 | ⏳ 未开始 | tag `us-5` | Demo 4、Demo 5 |
+| US-3 Memory | ✅ 完成 | tag `us-3`，PR [#7](https://github.com/likun758/kuul/pull/7) 已合并 | T071–T079；Demo 2 |
+| US-4 Tool + 沙箱 | ✅ 完成 | tag `us-4`，PR #7 已合并（含 JDK 21 时序修复 `d3da35f`） | T080–T103；Demo 3 + SandboxBypassTest |
+| US-5 Web + 收口 | 🔄 待提交 | 分支 `001-core-runtime-us5`（未提交）；`kuul-reviewer` PASS，非阻塞项已修 9 处；全量 verify 24/0/0 | T104–T133；Demo 4、Demo 5 E2E 绿；压测报告 `specs/001-core-runtime/perf-report.md`（尾部开销与并发未达标，已记已知问题） |
 
 ## 在途工作
 
-- 分支 `001-core-runtime-us3-us4`：US-3、US-4 代码未提交，审查均已 PASS；等用户同意后提交、打 tag `us-3`、`us-4`。
-- Kimi 真实冒烟待补（有 `MOONSHOT_API_KEY` 时跑 `./mvnw -pl kuul-provider -am verify -Psmoke`）。
-- 官网 Memory、Tool 页仍有「设计目标」徽章，US-3 / US-4 已实现，需用 `/site-loop` 更新（中英同步）。
+- 分支 `001-core-runtime-us5`：US-5 审查 PASS，修复后全量 verify 绿，等用户同意后提交、打 tag `us-5`。
+- `Demo2MemoryAcrossRestartE2ETest` 在一次全量 verify 中失败过一次（`PROVIDER_ERROR`），单独跑与全量重跑均通过、未能复现；已让断言在失败时打印 `llm_calls.error`，下次出现时据此定位。
+- 4 小时稳定性压测未执行（只跑了 5 分钟，0 错误）；发布前按 `perf-report.md` 中的命令补跑。
+- Kimi 真实冒烟待补；官网 Memory、Tool、API、快速开始的「设计目标」徽章需用 `/site-loop` 更新（中英同步）。
 - 审查留给后续的非阻塞项：
-  - US-5：`SessionLocks` 不清理条目；`tool_invocations` / `llm_calls` / 会话仍在内存，换 SQLite；
-  - US-5：`verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
+  - `SessionLocks` 不清理条目，`serve` 长跑时随会话数增长；
+  - `verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
   - 长期：`FileLongTermMemory` 的大小写哈希后缀只有 32 位，扩展阶段若按 Key 限制用户，加长到 16 位十六进制；`load` 截断后最早一段没有日期标题；
   - 长期：`write_file` 只保护最后一级路径不跟随符号链接，中间目录被替换仍可能跟随（需要 shell 先能在允许目录里造链接）；
   - 长期：`save_memory` 超时后可能已写入，模型重试会写重复条目（未复现）。
   - 长期：`ToolNames` 编码不可逆（`srv.a.b` 与 `srv.a__b` 撞名时取先出现的），也不检查 64 字符上限（超长会让整个请求 400）；
   - 长期：`replaceNamespace` 中途撞名抛异常时，该 Server 的 Tool 只注册了一部分（调用会得到"未连接"，安全但不完整）；
+  - US-5：`kuul.yaml` 里 TLS 密码若含 `${` 会被当作占位符；REST 请求体没有大小上限；Profile 名的正则在 REST 与 ConfigLoader 两处不一致；
+  - US-5：缺一条"TLS 端口拒绝明文 HTTP"的测试；`GET /sessions/{id}` 返回的 Tool 输出未脱敏（入库前只脱敏参数）；
+  - US-5 性能：SQLite 无连接池、会话追加重写整段 `messages_json`，见 `perf-report.md` 已知问题；
   - 待确认：新版 MCP 调用遇到非 `McpException` 的异常（例如超时）会被当作断线并重连，一次慢调用可能让健康的 Server 重启。
 
 ## 下一步
 
-1. 提交 US-3、US-4，打 tag `us-3`、`us-4`，推送 / 开 PR（等用户同意）。
-2. 用 `/site-loop` 更新 Memory、Tool 页的徽章与说明（Shell 子命令、MCP 默认高风险、记忆 userKey）。
-3. 启动 US-5（`/story-loop US-5`）。
-4. 有 `MOONSHOT_API_KEY` 时补跑 Kimi 真实冒烟；在仓库 Secret 里配置 `NVD_API_KEY`。
+1. 提交 US-5、打 tag `us-5`、推送 / 开 PR（等用户同意）。
+2. `/site-loop` 更新官网：US-3 ~ US-5 已实现的功能改为「可用」，补 Shell 子命令、MCP 默认高风险、REST API 与 HTTPS 说明。
+3. 补跑 4 小时稳定性压测与 Kimi 真实冒烟。
+4. 进入 Phase 8（Polish）：tasks.md T134 起。
 
 ## 已拍板的决策
 
@@ -92,6 +96,12 @@
 | 2026-12-04 | 插件按 JAR 各用一个 `URLClassLoader` 扫描 `.kuul/plugins/`，与内置同名的插件 Tool 跳过；MCP 重连时只替换 MCP 来源的同名空间 Tool | 插件不能覆盖内置 Tool |
 | 2026-12-04 | `kuul-tool` 依赖 `kuul-governance`（读 `McpServersConfig`）；MCP HTTP 测试用嵌入式 Tomcat（test 作用域） | governance 不依赖 tool，无环；SDK 的服务端 HTTP 传输是 Servlet |
 | 2026-12-04 | `Authorization` / `Proxy-Authorization` / `Cookie` 的值必须含占位符（如 `Bearer ${T}`） | US-1 审查遗留项；写死的凭据拒绝加载 |
+| 2026-12-04 | 活跃会话唯一约束只对 CLI：`UNIQUE (user_id, profile_name) WHERE status='active' AND channel='cli'`；REST 按 `sessionId` 寻址，`POST /sessions` 每次新建，`/agents/{name}/invoke` 用完即归档 | 只有 CLI 按 (用户, Profile) 找"当前会话"；全渠道唯一会让 REST 的新建与一次性调用互相冲突 |
+| 2026-12-04 | `AgentServiceImpl` 复用 MDC 里已有的 trace id；REST 请求的 `X-Trace-Id`、审计、`llm_calls`、`tool_invocations`、日志共用一个 | FR-014 要求一个请求一个 trace |
+| 2026-12-04 | `KUUL_API_KEYS` 经 Spring Environment 读取（含进程环境变量）；未配置时除 `/health` 外全部 401 并告警 | 默认拒绝；测试可用属性注入而不改进程环境 |
+| 2026-12-04 | `/health` 的 Provider 检查只做 TCP 连通（2 秒超时），不发模型请求；结果缓存 30 秒 | 不花 token、不泄露 Key |
+| 2026-12-04 | 轻命令读取 `kuul.yaml` 时未设置的环境变量用占位值代替 | `profile list` 等只检查配置，不需要真实密钥 |
+| 2026-12-04 | 压测：创建会话达标；内部开销中位数 23 ms 达标、P99 284 ms 未达标；100 并发 0 错误但排队明显；记为已知问题，不阻塞（澄清 Q2） | 单写线程与每轮多次同步写入是主因，优化留到扩展阶段 |
 | 2026-12-04 | Profile 不写 `channels` 时只开放 `cli`；写了就必须至少一项（`channels: []` 校验失败） | 用户决定；REST 暴露要显式声明 |
 | 2026-12-04 | `PolicyGuardImpl` 只认精确名称，通配符在 US-4 之前一律不授权；`PromptBuilder` 只把已授权的 Tool 定义发给模型 | 默认拒绝；模型看不到未授权 Tool，真实模型通常不会尝试调用 |
 

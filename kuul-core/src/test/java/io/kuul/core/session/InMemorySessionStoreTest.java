@@ -45,7 +45,7 @@ class InMemorySessionStoreTest {
         assertThat(archived.archivedAt()).isNotNull();
         assertThat(store.findActive(Channel.CLI, alice, "default")).isEmpty();
         assertThatThrownBy(() -> store.append(s.sessionId(), List.of(Message.user("c"))))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(io.kuul.core.agent.AgentException.class);
         // a new active session can now be created
         assertThat(store.create("default", Channel.CLI, alice).sessionId())
                 .isNotEqualTo(s.sessionId());
