@@ -54,8 +54,8 @@ Two architectural principles:
 |---|---|
 | `kuul-core` | Engine, domain model, and interfaces such as `KuulTool`, `ProviderService`, `AuditSink`. **No Spring AI dependency** |
 | `kuul-provider` | `ProviderRegistry`, Spring AI adapters, `llm_calls` records |
-| `kuul-memory` | `MemoryService`, `LongTermMemory`, `MemoryTools` |
-| `kuul-tool` | Built-in tools, `ToolRegistry`, MCP client, `SandboxChecker` |
+| `kuul-memory` | `MemoryService`, `LongTermMemory` (the memory capability itself) |
+| `kuul-tool` | Built-in tools (including the memory tool wrappers), `ToolRegistry`, MCP client, `SandboxChecker` |
 | `kuul-governance` | `PolicyGuard`, `AuditService`, `Redactor`, `ConfigLoader` |
 | `kuul-storage` | SQLite, Flyway, stores |
 | `kuul-web` | Controllers, `ApiKeyFilter`, error handling |

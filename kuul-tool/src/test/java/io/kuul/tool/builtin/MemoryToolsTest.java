@@ -1,4 +1,4 @@
-package io.kuul.memory;
+package io.kuul.tool.builtin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,6 +22,7 @@ import io.kuul.core.tool.SandboxDecision;
 import io.kuul.core.tool.ToolContext;
 import io.kuul.core.tool.ToolExecutor;
 import io.kuul.core.tool.ToolRegistry;
+import io.kuul.memory.FileLongTermMemory;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;

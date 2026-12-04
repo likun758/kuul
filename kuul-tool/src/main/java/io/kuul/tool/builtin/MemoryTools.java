@@ -1,4 +1,4 @@
-package io.kuul.memory;
+package io.kuul.tool.builtin;
 
 import io.kuul.core.memory.LongTermMemory;
 import io.kuul.core.memory.MemoryScope;
@@ -15,7 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * {@code save_memory} and {@code recall_memory}: ordinary LOW-risk tools that go through the tool
  * pipeline like any other (FR-016). The memory scope always comes from the call context (profile
- * and user of the session), never from the model's arguments.
+ * and user of the session), never from the model's arguments. A thin wrapper: the memory capability
+ * itself is {@link LongTermMemory}, implemented in {@code kuul-memory}; every tool lives in {@code
+ * kuul-tool} (constitution).
  */
 public final class MemoryTools {
 

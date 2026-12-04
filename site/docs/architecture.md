@@ -54,8 +54,8 @@
 |---|---|
 | `kuul-core` | 引擎、领域模型，以及 `KuulTool`、`ProviderService`、`AuditSink` 等接口。**不依赖 Spring AI** |
 | `kuul-provider` | `ProviderRegistry`、Spring AI 适配、`llm_calls` 记录 |
-| `kuul-memory` | `MemoryService`、`LongTermMemory`、`MemoryTools` |
-| `kuul-tool` | 内置 Tool、`ToolRegistry`、MCP Client、`SandboxChecker` |
+| `kuul-memory` | `MemoryService`、`LongTermMemory`（记忆能力本身） |
+| `kuul-tool` | 内置 Tool（含记忆 Tool 的封装）、`ToolRegistry`、MCP Client、`SandboxChecker` |
 | `kuul-governance` | `PolicyGuard`、`AuditService`、`Redactor`、`ConfigLoader` |
 | `kuul-storage` | SQLite、Flyway、各类 Store |
 | `kuul-web` | Controller、`ApiKeyFilter`、异常处理 |
