@@ -1,0 +1,8 @@
+# MCP servers whose tools become available as <server>.<tool>.
+# Example:
+# github:
+#   transport: stdio
+#   command: npx
+#   args: [-y, "@modelcontextprotocol/server-github"]
+#   env: { GITHUB_TOKEN: ${GITHUB_TOKEN} }
+{}

@@ -16,4 +16,26 @@
         <Field name="audit"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- The terminal's stdout / stderr writers are handed in so that replies reach the user's
+         terminal; sharing them is the purpose, and there is no copy that would still print. -->
+    <Match>
+        <Class name="io.kuul.channel.CliChannel"/>
+        <Or>
+            <Field name="out"/>
+            <Field name="err"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Same writers, carried from the CLI to the heavy-command runner. -->
+    <Match>
+        <Class name="io.kuul.cli.HeavyCommandRunner$Invocation"/>
+        <Or>
+            <Field name="out"/>
+            <Field name="err"/>
+        </Or>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
 </FindBugsFilter>

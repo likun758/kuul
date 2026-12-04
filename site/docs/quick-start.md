@@ -29,15 +29,15 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version
 
 下文把 `java -jar kuul.jar` 简写为 `kuul`。
 
-## 初始化工作区 <Badge type="info" text="设计目标" />
+## 初始化工作区 <Badge type="tip" text="可用" />
 
 ```bash
 kuul init
 ```
 
-生成 `.kuul/` 目录、三个 Bootstrap 文件、`kuul.yaml` 模板和一份开箱即用的默认 Profile，并初始化数据库。已存在的文件不会被覆盖。
+在当前目录生成 `.kuul/` 工作区：三个 Bootstrap 文件（`SOUL.md`、`AGENTS.md`、`USER.md`）、`kuul.yaml` 和 `mcp_servers.yaml` 模板、一份开箱即用的默认 Profile。已存在的文件不会被覆盖，再次执行会提示"已存在，跳过"。用 `--workspace <dir>` 可以指定别的目录。
 
-## 配置模型 <Badge type="info" text="设计目标" />
+## 配置模型 <Badge type="tip" text="可用" />
 
 在 `.kuul/kuul.yaml` 中声明 Provider，密钥只通过环境变量注入：
 
@@ -58,12 +58,21 @@ export DEEPSEEK_API_KEY=sk-...
 Profile 和 `kuul.yaml` 中出现明文密钥时，kuul 会直接拒绝加载。
 :::
 
-## 对话 <Badge type="info" text="设计目标" />
+## 对话 <Badge type="tip" text="可用" />
 
 ```bash
 kuul chat                     # 交互对话，/quit 退出
-kuul chat --message "你好"    # 单条消息
+kuul chat --message "你好"    # 单条消息，输出回复后退出
+kuul chat --profile ops       # 使用 profiles/ops.yaml
 ```
+
+默认 Profile 授权了 `http_get` 和 `write_file` 两个 Tool，只能访问 `kuul.yaml` 沙箱白名单里的域名，只能写 `./workspace` 下的文件（相对路径以 `.kuul/` 所在目录为基准）。例如：
+
+```bash
+kuul chat --message "查今天北京天气（可用 https://wttr.in/Beijing?format=3），写成日报保存到 workspace/reports/today.md"
+```
+
+每次模型调用和 Tool 调用都会追加到 `.kuul/logs/audit/audit-<UTC 日期>.jsonl`，同一轮对话共用一个 `trace_id`。
 
 ## 启动 HTTP 服务 <Badge type="info" text="设计目标" />
 

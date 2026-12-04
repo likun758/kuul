@@ -12,7 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.kuul.boot.KuulApplication;
 import io.kuul.core.CallContext;
-import io.kuul.core.audit.InMemoryAuditSink;
 import io.kuul.core.audit.InMemoryLlmCallRecorder;
 import io.kuul.core.audit.LlmCall;
 import io.kuul.core.model.Message;
@@ -129,10 +128,24 @@ class Demo0ProviderE2ETest {
                     2,
                     postRequestedFor(urlEqualTo("/kimi/chat/completions"))
                             .withHeader("Authorization", equalTo("Bearer " + KIMI_KEY)));
-            String records = calls.toString() + ctx.getBean(InMemoryAuditSink.class).events();
-            assertThat(records).doesNotContain(DEEPSEEK_KEY).doesNotContain(KIMI_KEY);
-            assertThat(ctx.getBean(InMemoryAuditSink.class).events()).hasSize(3);
+            assertThat(calls.toString()).doesNotContain(DEEPSEEK_KEY).doesNotContain(KIMI_KEY);
         }
+
+        // (5) one llm_call line per call in the audit JSONL, without keys
+        Path auditDir = workspace.resolve("logs/audit");
+        List<String> audit = new java.util.ArrayList<>();
+        try (Stream<Path> files = Files.list(auditDir)) {
+            for (Path f : files.toList()) {
+                audit.addAll(Files.readAllLines(f));
+            }
+        }
+        assertThat(audit)
+                .hasSize(3)
+                .allSatisfy(line ->
+                        assertThat(line)
+                                .contains("\"action\":\"llm_call\"")
+                                .doesNotContain(DEEPSEEK_KEY)
+                                .doesNotContain(KIMI_KEY));
 
         Path logDir = workspace.resolve("logs/app");
         assertThat(logDir).isDirectory();

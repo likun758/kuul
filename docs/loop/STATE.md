@@ -4,7 +4,7 @@
 >
 > 只记录无法从代码和 git 历史推出来的东西：进度、在途工作、已拍板的决策、待人决定的问题、踩过的坑。规则见 [LoopEngineering.md](LoopEngineering.md) §4。
 
-**最后更新**：2026-12-03 · **当前阶段**：US-1 完成并提交，待打 tag / 推送；下一个是 US-2
+**最后更新**：2026-12-04 · **当前阶段**：US-2 代码完成、待提交；下一个是 US-3 ∥ US-4
 
 ## 进度
 
@@ -16,26 +16,31 @@
 | 循环工程 | ✅ 完成 | PR #3 已合并 | 本目录、`scripts/verify.sh`、`.claude/agents/`、`.claude/skills/` |
 | 准备阶段 | ✅ 完成 | PR [#4](https://github.com/likun758/kuul/pull/4) 已合并 | 宪章 v1.1.0、`specs/001-core-runtime/` 全套产物（含 `tasks.md`）；`/speckit-analyze` 的 CRITICAL 与三项决策已处理 |
 | 工程地基 | ✅ 完成 | PR #4 已合并 | `/kuul-init`：JSON 日志（T007）、`.editorconfig`、Spotless（AOSP）、PMD 7 编码规约、SpotBugs + Find Security Bugs、`-Psecurity` 依赖扫描、`security.yml`、pre-commit |
-| US-1 对接 LLM | ✅ 完成 | 分支 `001-core-runtime-us1` 已提交（未打 tag、未推送） | T001–T038a 完成；契约测试 + Demo 0 E2E 绿；DeepSeek 真实冒烟通过；Kimi 暂以 WireMock 模拟（Demo 0），真实冒烟待补 |
-| US-2 ReAct + 治理骨架 | ⏳ 未开始 | tag `us-2` | Demo 1 |
+| US-1 对接 LLM | ✅ 完成 | tag `us-1`，PR [#5](https://github.com/likun758/kuul/pull/5) 已合并 | T001–T038a 完成；契约测试 + Demo 0 E2E 绿；DeepSeek 真实冒烟通过；Kimi 暂以 WireMock 模拟（Demo 0），真实冒烟待补 |
+| US-2 ReAct + 治理骨架 | ✅ 完成（待提交） | 分支 `001-core-runtime-us2`（未提交） | T039–T070 完成；Demo 1 E2E 绿；Demo 1 用真实 DeepSeek + wttr.in 跑通（正、负两例）；审查 PASS |
 | US-3 Memory | ⏳ 未开始 | tag `us-3` | Demo 2，可与 US-4 并行 |
 | US-4 Tool + 沙箱 | ⏳ 未开始 | tag `us-4` | Demo 3，可与 US-3 并行 |
 | US-5 Web + 收口 | ⏳ 未开始 | tag `us-5` | Demo 4、Demo 5 |
 
 ## 在途工作
 
-- 分支 `001-core-runtime-us1`：analyze 修正（`29597e0`）和 US-1 代码均已提交；打 tag `us-1`、推送、开 PR 等用户同意。
+- 分支 `001-core-runtime-us2`：US-2 全部代码未提交，等用户同意后提交、打 tag `us-2`。
 - Kimi 真实冒烟待补（有 `MOONSHOT_API_KEY` 时跑 `./mvnw -pl kuul-provider -am verify -Psmoke`）。默认模型 `kimi-k2-turbo-preview`、地址 `https://api.moonshot.cn/v1`，可用 `MOONSHOT_MODEL` / `MOONSHOT_BASE_URL` 覆盖。
-- 审查留给后续 Story 的非阻塞项：
-  - US-2：`ProviderException` / `LlmCall.error` 里的 SDK 错误原文要过 Redactor；
-  - US-4：全局 `sandbox` 缺某段（null）时 `SandboxChecker` 必须按拒绝处理；`mcp_servers.yaml` 的 `headers.Authorization` 考虑列为敏感键；
-  - US-5：`RecordingProviderService` 在 recorder 抛异常时仍要写审计（try/finally），换成 SQLite 写入时补。
+- 官网的「初始化工作区」「对话」两节仍标「设计目标」，`kuul init` / `kuul chat` 已可用，需用 `/site-loop` 改为「可用」（中英同步）。
+- 审查留给后续 Story 的非阻塞项（US-1、US-2 审查）：
+  - US-4：`mcp_servers.yaml` 的 `headers.Authorization` 考虑列为敏感键；
+  - US-4：`@KuulRisk` 缺省为 LOW——通配符授权上线时，`shell` / `write_file` / `http_post` 要按名称固定为 HIGH，并加断言每个内置 Tool 风险等级的测试；
+  - US-4：`SandboxCheckerImpl` 对未在映射里的内置 Tool 默认放行，加新内置 Tool 时要么加映射、要么默认拒绝；
+  - US-4：`write_file` 检查与写入之间的符号链接替换（TOCTOU），shell 上线后写入前重新解析或用 `NOFOLLOW_LINKS`；
+  - US-4：`verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
+  - US-5：`SessionLocks` 不清理条目，`serve` 长跑时随会话数增长；
+  - US-5：`tool_invocations` / `llm_calls` / 会话仍在内存，换 SQLite。
 
 ## 下一步
 
-1. 打 tag `us-1`、推送 / 开 PR（等用户同意）。
-2. 有 `MOONSHOT_API_KEY` 时补跑 Kimi 真实冒烟。
-3. 启动 US-2（`/story-loop US-2`）。
+1. 提交 US-2、打 tag `us-2`、推送 / 开 PR（等用户同意）。
+2. 启动 US-3 或 US-4（`/story-loop US-3`、`/story-loop US-4`，可并行）。
+3. 有 `MOONSHOT_API_KEY` 时补跑 Kimi 真实冒烟。
 4. 在仓库 Secret 里配置 `NVD_API_KEY`（PR #4 上的 "Dependency CVE scan" 显示 pass，实际因缺 Secret 跳过了扫描）。
 
 ## 已拍板的决策
@@ -70,6 +75,13 @@
 | 2026-12-02 | `ProviderRequest` / `ToolContext` 携带 `CallContext`（trace、session、profile、actor、user） | `llm_calls`、`tool_invocations`、审计都要这五项 |
 | 2026-12-02 | `SandboxPolicy` 中列表为 `null` 表示"未设置、继承"，空列表表示"一个都不允许" | Profile 只能收窄全局沙箱，两种语义必须区分 |
 | 2026-12-02 | 应用日志默认 JSON（logstash 格式，控制台 + `.kuul/logs/app/`），`dev` profile 保留可读格式 | Boot 4 自带结构化日志，不引入 logstash-logback-encoder |
+| 2026-12-04 | 沙箱与文件 Tool 的相对路径以 `.kuul/` 的上一级目录（项目目录）为基准；`.kuul/` 本身任何 Tool 都写不了 | quickstart 在项目目录运行 `kuul`；工作区里有配置、Profile 和审计，被 Tool 改写就能自我授权 |
+| 2026-12-04 | `kuul.yaml` 缺 `sandbox.file` / `sandbox.http` 段 = 该类操作一律拒绝 | 默认拒绝；原 US-4 待办提前到 US-2 完成 |
+| 2026-12-04 | Tool 执行受整体截止时间约束：每次尝试的超时取 min(`tool_timeout`, 剩余时间)，重试退避超过剩余时间就不再重试，时间用尽的调用不执行但仍记录并回复模型 | 否则一个不响应的 `http_get` 可把 60 秒截止时间拖到 80 秒以上（审查发现） |
+| 2026-12-04 | `kuul chat` 走 `HeavyCommandRunner` SPI（`ServiceLoader`），`-exec.jar` 中提示需要 `kuul.jar`；对话模式关闭控制台日志（`logging.threshold.console=OFF`），JSON 日志只写 `logs/app/` | `kuul-cli` 不能依赖 `kuul-boot`；stdout 只放回复 |
+| 2026-12-04 | 审计 JSONL 按事件的 UTC 日期分文件；`summary`、`actor` 再过一遍 Redactor（含自由文本中的 bearer / `sk-` / `key=value`） | 与 ISO-8601 UTC 时间戳一致；SDK 错误原文里可能带密钥（US-1 审查） |
+| 2026-12-04 | Profile 不写 `channels` 时只开放 `cli`；写了就必须至少一项（`channels: []` 校验失败） | 用户决定；REST 暴露要显式声明 |
+| 2026-12-04 | `PolicyGuardImpl` 只认精确名称，通配符在 US-4 之前一律不授权；`PromptBuilder` 只把已授权的 Tool 定义发给模型 | 默认拒绝；模型看不到未授权 Tool，真实模型通常不会尝试调用 |
 
 ## 待人决定
 
@@ -97,4 +109,7 @@
 - **本机 shell 导出了 `OPENAI_API_KEY`**：任何"无 Key"场景的测试都会被它污染，断言必须检查请求头真的没有带出去。
 - **静态检查"绿"不等于检查过**：PMD 6 遇到 JDK 21 class 文件只打警告、跳过文件，构建照样成功。接新检查工具时必须用会失败的探针证明它真的在查，并开 `skipPmdError=false` 这类开关。
 - **比较 jar 体积要先 `clean`**：`target/` 里的旧 jar 会让体积对比失真，基线要在干净的 worktree 里重新构建。
-- **`kuul chat` 与 JSON 控制台日志会混在 stdout**：默认控制台日志是 JSON，US-2 实现 `chat` 时要让对话模式的日志只写文件（或只写 stderr），否则回复里会夹着日志行。
+- **`kuul chat` 与 JSON 控制台日志会混在 stdout**：已用 `logging.threshold.console=OFF` 解决；以后新增的 CLI 重命令（`status`、`provider list` 等）同样要关掉控制台日志。
+- **PMD `UnusedLocalVariable` 会抓 try-with-resources 里不用的变量**：锁、租约这类变量命名为 `ignored`。
+- **`Files.exists` 默认跟随符号链接**：查"最深的已存在祖先"时要用 `LinkOption.NOFOLLOW_LINKS`，否则悬空链接会被当成不存在，写入时穿过链接落到沙箱外。
+- **zsh 不按空格拆分变量**：`J="java -jar x"; $J` 会把整串当命令名；用函数代替。

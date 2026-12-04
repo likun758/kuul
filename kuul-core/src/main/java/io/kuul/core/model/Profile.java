@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param tools allow-list of tool names or {@code <ns>.*} / {@code *} (LOW risk only)
  * @param skills skill names under {@code skills/}
  * @param policy narrows the global sandbox; never widens it
- * @param channels channels the profile is exposed on
+ * @param channels channels the profile is exposed on; {@code cli} only when not set
  * @param bootstrap bootstrap files injected into the prompt
  * @param settings loop settings
  */
@@ -56,13 +56,16 @@ public record Profile(
         }
     }
 
+    /** Channels of a profile that does not list any: the terminal only. */
+    public static final List<String> DEFAULT_CHANNELS = List.of("cli");
+
     public Profile {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(provider, "provider");
         tools = tools == null ? List.of() : List.copyOf(tools);
         skills = skills == null ? List.of() : List.copyOf(skills);
         policy = policy == null ? SandboxPolicy.none() : policy;
-        channels = channels == null ? List.of() : List.copyOf(channels);
+        channels = List.copyOf(channels == null ? DEFAULT_CHANNELS : channels);
         bootstrap = bootstrap == null ? List.of() : List.copyOf(bootstrap);
         settings = settings == null ? Settings.defaults() : settings;
     }

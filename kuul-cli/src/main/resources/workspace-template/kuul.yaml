@@ -1,0 +1,32 @@
+# kuul configuration. Secrets are never written here in plain text:
+# use ${ENV_NAME} or ${file:/path/to/secret}.
+providers:
+  deepseek:
+    type: openai-compatible
+    base_url: https://api.deepseek.com
+    api_key: ${DEEPSEEK_API_KEY}
+    model: deepseek-chat
+    # timeout: 60s
+
+# Upper bound for every profile; a profile's policy can only narrow it.
+# Relative paths are resolved against the directory that contains .kuul/.
+sandbox:
+  file:
+    allowed_paths: [./workspace]
+    max_file_bytes: 1048576
+  http:
+    allowed_domains: [wttr.in]
+    max_response_bytes: 1048576
+    max_redirects: 5
+
+server:
+  port: 8080
+  tls:
+    enabled: false
+
+session:
+  idle_timeout: 30m
+
+agent:
+  deadline: 60s
+  tool_timeout: 30s
