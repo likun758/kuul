@@ -248,7 +248,9 @@ public final class ToolExecutor {
                 });
         Thread.ofVirtual().name("kuul-tool-" + call.name()).start(task);
         try {
-            ToolResult result = task.get(Math.max(1, timeout.toMillis()), TimeUnit.MILLISECONDS);
+            // nanoseconds, never rounded down: a budget-limited attempt must not return before
+            // the agent deadline, or the loop would call the model once more past it
+            ToolResult result = task.get(Math.max(1, timeout.toNanos()), TimeUnit.NANOSECONDS);
             return result == null
                     ? ToolResult.error("tool '" + call.name() + "' returned no result", false)
                     : result;
