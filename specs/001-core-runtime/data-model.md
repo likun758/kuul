@@ -122,7 +122,7 @@ YAML frontmatter（`name`、`description`）+ Markdown 正文。只作为 prompt
 | `created_at` / `last_active_at` | TEXT (ISO-8601) | NOT NULL |
 | `archived_at` | TEXT | 可空 |
 
-- 部分唯一索引：`UNIQUE (channel, user_id, profile_name) WHERE status = 'active'`。
+- 部分唯一索引：`UNIQUE (user_id, profile_name) WHERE status = 'active' AND channel = 'cli'`。只有 CLI 按 (用户, Profile) 查找"当前会话"，所以只有 CLI 限定一个活跃会话；REST 总是带 `sessionId`，同一用户可以同时有多个活跃 REST 会话（`POST /sessions` 每次新建，`/agents/{name}/invoke` 用完即归档）。
 - 索引：`(status, last_active_at)` 供归档任务扫描。
 
 **状态迁移**：

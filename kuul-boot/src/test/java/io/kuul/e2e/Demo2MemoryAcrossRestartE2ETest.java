@@ -151,7 +151,9 @@ class Demo2MemoryAcrossRestartE2ETest {
         try (ConfigurableApplicationContext ctx = start()) {
             AgentResponse r = ask(ctx, "default", "alice", "记住：以后" + PREFERENCE);
             System.out.println("[Demo 2] run 1 → " + r.content());
-            assertThat(r.stopReason()).isEqualTo(AgentResponse.StopReason.FINAL_ANSWER);
+            assertThat(r.stopReason())
+                    .as("llm_calls errors: %s", llmErrors(ctx)) // seen flaky once; say why
+                    .isEqualTo(AgentResponse.StopReason.FINAL_ANSWER);
         }
         Path file = workspace.resolve("memory/default/alice/MEMORY.md");
         assertThat(file).isRegularFile();
@@ -222,6 +224,14 @@ class Demo2MemoryAcrossRestartE2ETest {
         return completion(
                 JSON.createObjectNode().put("role", "assistant").put("content", text).toString(),
                 "stop");
+    }
+
+    private static java.util.List<String> llmErrors(ConfigurableApplicationContext ctx) {
+        return ctx.getBean(io.kuul.storage.KuulDatabase.class)
+                .jdbc()
+                .sql("select coalesce(error, 'ok') from llm_calls order by created_at")
+                .query(String.class)
+                .list();
     }
 
     private static String completion(String message, String finishReason) {

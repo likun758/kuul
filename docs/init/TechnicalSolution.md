@@ -399,7 +399,7 @@ settings:
 
 | 表 | 关键字段 |
 |---|---|
-| `sessions` | `session_id`（UUID）、`profile_name`、`channel`、`user_id`、`tenant_id`、`messages_json`、`context_json`、`status`、`created_at` / `last_active_at` / `archived_at`；在 `(channel, user_id, profile_name)` 上对 active 状态建唯一索引 |
+| `sessions` | `session_id`（UUID）、`profile_name`、`channel`、`user_id`、`tenant_id`、`messages_json`、`context_json`、`status`、`created_at` / `last_active_at` / `archived_at`；CLI 渠道在 `(user_id, profile_name)` 上对 active 状态建唯一索引（REST 按 `sessionId` 寻址，可有多个活跃会话） |
 | `tool_invocations` | `invocation_id`、`session_id`、`trace_id`、`tool_name`、`params_json`（脱敏）、`status`（completed / failed / timeout / denied）、`result` / `error`、`duration_ms` |
 | `llm_calls` | `call_id`、`session_id`、`trace_id`、`provider`、`model`、`prompt_tokens` / `completion_tokens`、`latency_ms`、`status` |
 

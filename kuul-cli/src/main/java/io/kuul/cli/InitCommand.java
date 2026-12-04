@@ -59,6 +59,11 @@ public final class InitCommand implements Callable<Integer> {
             }
             out.println("created: " + target);
         }
+        Path db = root.resolve("data").resolve("kuul.db");
+        boolean existed = Files.exists(db);
+        try (io.kuul.storage.KuulDatabase ignored = io.kuul.storage.KuulDatabase.open(db)) {
+            out.println((existed ? "database up to date: " : "created: ") + db);
+        }
         out.println();
         out.println("Next: export DEEPSEEK_API_KEY=... and run: kuul chat");
         out.flush();

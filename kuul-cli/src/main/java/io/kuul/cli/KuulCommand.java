@@ -16,7 +16,18 @@ import picocli.CommandLine.Spec;
         mixinStandardHelpOptions = true,
         versionProvider = KuulVersionProvider.class,
         description = "Java-native, self-hosted, auditable enterprise Agent OS.",
-        subcommands = {InitCommand.class, ChatCommand.class})
+        subcommands = {
+            InitCommand.class,
+            ChatCommand.class,
+            ServerCommands.Serve.class,
+            ServerCommands.Gateway.class,
+            ServerCommands.Status.class,
+            ServerCommands.Provider.class,
+            ServerCommands.Tool.class,
+            ProfileCommand.class,
+            SessionCommand.class,
+            AuditCommand.class
+        })
 public class KuulCommand implements Runnable {
 
     @Spec private CommandSpec spec;

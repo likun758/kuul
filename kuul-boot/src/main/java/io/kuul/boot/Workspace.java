@@ -18,6 +18,11 @@ public record Workspace(Path root) {
         return root.resolve("kuul.yaml");
     }
 
+    /** SQLite database: sessions and call records. */
+    public Path databaseFile() {
+        return root.resolve("data").resolve("kuul.db");
+    }
+
     public Path mcpServersYaml() {
         return root.resolve("mcp_servers.yaml");
     }

@@ -1,5 +1,6 @@
 package io.kuul.core.session;
 
+import io.kuul.core.agent.AgentException;
 import io.kuul.core.model.Channel;
 import io.kuul.core.model.Message;
 import io.kuul.core.model.Session;
@@ -15,7 +16,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Session store kept in memory until US-5 stores sessions in SQLite. Enforces the same rule as the
- * table's partial unique index: at most one ACTIVE session per (channel, user, profile).
+ * table's partial unique index: at most one ACTIVE CLI session per (user, profile); REST sessions
+ * are addressed by id and may be several.
  */
 public final class InMemorySessionStore implements SessionStore {
 
@@ -26,7 +28,7 @@ public final class InMemorySessionStore implements SessionStore {
     public Session create(String profile, Channel channel, UserId userId) {
         lock.lock();
         try {
-            if (findActiveLocked(channel, userId, profile).isPresent()) {
+            if (channel == Channel.CLI && findActiveLocked(channel, userId, profile).isPresent()) {
                 throw new IllegalStateException(
                         "an active session already exists for "
                                 + channel.id()
@@ -93,7 +95,9 @@ public final class InMemorySessionStore implements SessionStore {
                 throw new IllegalStateException("no session " + sessionId);
             }
             if (s.status() != Session.Status.ACTIVE) {
-                throw new IllegalStateException("session " + sessionId + " is archived");
+                throw new AgentException(
+                        AgentException.Code.SESSION_ARCHIVED,
+                        "session " + sessionId + " is archived");
             }
             List<Message> all = new ArrayList<>(s.messages());
             all.addAll(messages);

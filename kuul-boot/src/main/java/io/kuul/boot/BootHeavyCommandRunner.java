@@ -25,9 +25,8 @@ public final class BootHeavyCommandRunner implements HeavyCommandRunner {
 
     @Override
     public int run(Invocation invocation) {
-        if (!"chat".equals(invocation.name())) {
-            invocation.err().println("kuul: " + invocation.name() + " is not available yet");
-            return 2;
+        if ("serve".equals(invocation.name())) {
+            return serve(invocation);
         }
         ConfigurableApplicationContext ctx;
         try {
@@ -46,8 +45,57 @@ public final class BootHeavyCommandRunner implements HeavyCommandRunner {
             return 2;
         }
         try (ctx) {
-            return chat(ctx, invocation);
+            return switch (invocation.name()) {
+                case "chat" -> chat(ctx, invocation);
+                case "status" -> Inspect.status(ctx, invocation.out());
+                case "provider list" -> Inspect.providers(ctx, invocation.out());
+                case "tool list" -> Inspect.tools(ctx, invocation);
+                default -> {
+                    invocation.err().println("kuul: unknown command " + invocation.name());
+                    yield 2;
+                }
+            };
         }
+    }
+
+    /** Runs the HTTP(S) service until the process is stopped. */
+    private static int serve(Invocation invocation) {
+        String port = invocation.options().get("port");
+        ConfigurableApplicationContext ctx;
+        try {
+            ctx =
+                    KuulServer.start(
+                            invocation.workspace(),
+                            port == null ? null : Integer.valueOf(port),
+                            java.util.Map.of());
+        } catch (RuntimeException e) {
+            invocation.err().println("kuul: " + startupProblem(e));
+            invocation.err().flush();
+            return 2;
+        }
+        java.util.concurrent.CountDownLatch stopped = new java.util.concurrent.CountDownLatch(1);
+        ctx.addApplicationListener(
+                (org.springframework.context.ApplicationListener<
+                                org.springframework.context.event.ContextClosedEvent>)
+                        e -> stopped.countDown());
+        ctx.registerShutdownHook();
+        boolean https = ctx.getEnvironment().containsProperty("server.ssl.bundle");
+        invocation
+                .out()
+                .println(
+                        "kuul serving on "
+                                + (https ? "https" : "http")
+                                + "://localhost:"
+                                + KuulServer.port(ctx)
+                                + "/api/v1 (Ctrl-C to stop)");
+        invocation.out().flush();
+        try {
+            stopped.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            ctx.close();
+        }
+        return 0;
     }
 
     private static int chat(ConfigurableApplicationContext ctx, Invocation invocation) {

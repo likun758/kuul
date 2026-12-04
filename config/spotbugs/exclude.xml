@@ -73,4 +73,60 @@
         <Class name="io.kuul.tool.mcp.ModernMcpConnector"/>
         <Bug pattern="COMMAND_INJECTION"/>
     </Match>
+    <!-- Web components keep references to injected, intentionally shared collaborators: the audit
+         sink every request writes to, the session store and long-term memory the engine also
+         uses. Sharing them is the point. -->
+    <Match>
+        <Class name="io.kuul.web.ApiKeyFilter"/>
+        <Field name="audit"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Or>
+            <Class name="io.kuul.web.controller.SessionController"/>
+            <Class name="io.kuul.web.controller.AgentController"/>
+        </Or>
+        <Field name="sessions"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.kuul.web.controller.MemoryController"/>
+        <Field name="memory"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- The 401 body is JSON produced by Jackson from fixed text and kuul's own generated trace id,
+         sent as application/json; no request data is reflected into it. -->
+    <Match>
+        <Class name="io.kuul.web.ApiKeyFilter"/>
+        <Bug pattern="XSS_SERVLET"/>
+    </Match>
+    <!-- One KuulDatabase per process: the stores and recorders keep a reference to it, and its
+         single-thread write queue is handed out on purpose (all SQLite writes must share it,
+         research R4). The archiver keeps the session store it archives. -->
+    <Match>
+        <Or>
+            <Class name="io.kuul.storage.JdbcSessionStore"/>
+            <Class name="io.kuul.storage.JdbcLlmCallRecorder"/>
+            <Class name="io.kuul.storage.JdbcToolInvocationRecorder"/>
+        </Or>
+        <Field name="db"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.kuul.storage.KuulDatabase"/>
+        <Method name="writer"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.kuul.storage.SessionArchiver"/>
+        <Field name="sessions"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- The provider health check only opens a TCP connection to see whether the host answers and
+         closes it at once; no data is sent or read, so there is nothing to encrypt. -->
+    <Match>
+        <Class name="io.kuul.boot.KuulConfiguration"/>
+        <Method name="reachable"/>
+        <Bug pattern="UNENCRYPTED_SOCKET"/>
+    </Match>
 </FindBugsFilter>
