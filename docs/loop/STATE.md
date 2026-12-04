@@ -132,6 +132,7 @@
 - **英文 SVG 比中文长**：翻译后要量一下文字是否超出方框（`verify.sh` 不查这一项，要在浏览器里检查）。
 - **PR 合并后**：原分支不要再复用，从最新的 `main` 拉新分支。
 - **Spring AI 2.0.3 的 OpenAI 模块会读环境变量**：`apiKey` 为 `null` 时用 `OPENAI_API_KEY`，`baseUrl` 为 `null` 时用 `OPENAI_BASE_URL`；带 Prompt 级 options 时不会合并模型默认 options（每次请求都要带 `model`）。`EmptyUsage` 返回 0 而不是 null。
+- **JDK 24+ 的本地代码警告（JEP 472）**：SQLite 驱动 `System.load` 会在 JDK 24+ 打 4 行 WARNING，将来的 JDK 会直接拒绝。可执行 JAR 的 manifest 必须带 `Enable-Native-Access: ALL-UNNAMED`（`verify.sh` 已检查）；用 `-cp` 启动的测试要显式加 `--enable-native-access=ALL-UNNAMED`。本机只有 JDK 21 时看不到，CI 的 JDK 25 才会暴露，可用 `~/Tools/Language/JVM/jdk-24.0.2.jdk` 复现。
 - **宪章守卫按文本匹配**：注释里写 `ChatClient` 也会触发 C4 守卫，改措辞，不要放宽守卫。
 - **kuul-core 测试需要真正的 SLF4J 实现**：只有 `slf4j-api` 时 MDC 是空实现，`trace_id` 测试会失败；已加 test 作用域的 logback。
 - **本机 shell 导出了 `OPENAI_API_KEY`**：任何"无 Key"场景的测试都会被它污染，断言必须检查请求头真的没有带出去。

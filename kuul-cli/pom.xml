@@ -76,6 +76,8 @@
                                     <manifestEntries>
                                         <Implementation-Title>kuul</Implementation-Title>
                                         <Implementation-Version>${project.version}</Implementation-Version>
+                                        <!-- SQLite's driver loads native code: no JEP 472 warning on JDK 24+ -->
+                                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
                                     </manifestEntries>
                                 </transformer>
                             </transformers>

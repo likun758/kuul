@@ -21,6 +21,10 @@ class KuulMainTest {
                 new ProcessBuilder(
                                 List.of(
                                         java.toString(),
+                                        // what kuul.jar's manifest (Enable-Native-Access) gives
+                                        // `java -jar`; -cp does not read a manifest. verify.sh
+                                        // checks the attribute is in both built JARs.
+                                        "--enable-native-access=ALL-UNNAMED",
                                         "-cp",
                                         System.getProperty("java.class.path"),
                                         KuulMain.class.getName(),
