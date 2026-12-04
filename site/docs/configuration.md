@@ -1,6 +1,6 @@
 # 配置与 Profile
 
-<Badge type="info" text="设计目标" /> 以下格式来自技术方案，1.0 发布前可能微调。
+<Badge type="tip" text="可用" /> 三类配置文件在加载时都用内置的 JSON Schema 校验，写错的字段会带路径报出。
 
 ## kuul.yaml
 
@@ -30,6 +30,12 @@ server:
     cert: ./certs/server.crt
     key: ./certs/server.key
     # 或 keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+
+session:
+  idle_timeout: 30m      # 空闲多久后归档
+agent:
+  deadline: 60s          # 单次 Agent 调用的总时限
+  tool_timeout: 30s      # 单次 Tool 调用的超时
 ```
 
 ## Profile
@@ -80,6 +86,9 @@ github:
   args: [-y, "@modelcontextprotocol/server-github"]
   env:
     GITHUB_TOKEN: ${GITHUB_TOKEN}
+  protocol: auto         # auto（默认，新版不通时回退旧版）| 2026-07-28 | 2025-11-25
+  risk:                  # MCP Tool 默认高风险；Server 未声明只读时可在这里标为 LOW
+    list_pull_requests: LOW
 crm:
   transport: http
   url: https://crm.internal/mcp

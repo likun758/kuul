@@ -1,6 +1,6 @@
 # Configuration & Profile
 
-<Badge type="info" text="design target" /> The formats below come from the technical design and may change slightly before 1.0.
+<Badge type="tip" text="available" /> All three configuration files are validated against built-in JSON Schemas at load time; a wrong field is reported with its path.
 
 ## kuul.yaml
 
@@ -30,6 +30,12 @@ server:
     cert: ./certs/server.crt
     key: ./certs/server.key
     # or keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+
+session:
+  idle_timeout: 30m      # archive after this much inactivity
+agent:
+  deadline: 60s          # total time limit for one agent call
+  tool_timeout: 30s      # timeout for one tool call
 ```
 
 ## Profile
@@ -80,6 +86,9 @@ github:
   args: [-y, "@modelcontextprotocol/server-github"]
   env:
     GITHUB_TOKEN: ${GITHUB_TOKEN}
+  protocol: auto         # auto (default; falls back to the older protocol) | 2026-07-28 | 2025-11-25
+  risk:                  # MCP tools are HIGH risk by default; mark LOW here if the server doesn't declare read-only
+    list_pull_requests: LOW
 crm:
   transport: http
   url: https://crm.internal/mcp

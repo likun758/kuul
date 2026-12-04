@@ -8,11 +8,11 @@ The direction: **single node → distributed foundation → distributed agent co
 
 - [x] Product research, requirements, extension analysis, technical design
 - [x] Maven multi-module skeleton, CI
-- [ ] US-1 LLM providers
-- [ ] US-2 ReAct loop + governance skeleton
-- [ ] US-3 Memory
-- [ ] US-4 Tool system + full sandbox
-- [ ] US-5 Web Service + wrap-up
+- [x] US-1 LLM providers
+- [x] US-2 ReAct loop + governance skeleton
+- [x] US-3 Memory
+- [x] US-4 Tool system + full sandbox
+- [x] US-5 Web Service + wrap-up
 - [ ] 1.0 release
 
 Order: **US-1 → US-2 → (US-3 ∥ US-4) → US-5**.

@@ -2,38 +2,29 @@
 
 kuul's CLI is built on Picocli and its entry point is `kuul.jar`. Below, `java -jar kuul.jar` is shortened to `kuul`.
 
-## Available now <Badge type="tip" text="available" />
+## Commands <Badge type="tip" text="available" />
 
-```bash
-kuul --version     # print the version: kuul 0.1.0-SNAPSHOT
-kuul --help        # print help
-kuul               # no arguments: print version and usage
-kuul init          # create the .kuul/ workspace; existing files are kept
-kuul chat          # interactive chat; --message sends one message, --profile picks a Profile
-```
+| Command | Description | Kind |
+|---|---|---|
+| `--version` / `--help` | Print the version / help; with no arguments, print version and usage | Light |
+| `init` | Initialize the `.kuul/` workspace and its database without overwriting existing files | Light |
+| `profile list \| create \| show \| delete` | Manage Profiles; `list` also shows whether each one is valid, `delete` needs `--yes` | Light |
+| `session list` | List sessions, newest first; `--status active\|archived`, `--limit` (default 50) | Light |
+| `audit tail` | Show recent audit entries; `-n` (default 20), `-f` keeps following | Light |
+| `chat` | Interactive chat; `--message` sends a single message, `--profile` picks a Profile; `/quit` exits | Heavy |
+| `serve` | Start the HTTP server on `server.port` from `kuul.yaml` (default 8080); `--port` overrides it | Heavy |
+| `gateway` | Long-running daemon; same as `serve` in 1.0, hosts IM channels later | Heavy |
+| `status` | Status of the workspace, Profiles, providers, MCP servers and database | Heavy |
+| `provider list` | List providers and their connectivity | Heavy |
+| `tool list` | List registered tools with risk and source (incl. MCP); `--profile` shows only what that Profile grants | Heavy |
 
 The global option `--workspace <dir>` selects the workspace (default: `.kuul/` in the current directory); it can go before or after the subcommand.
 
-The CLI can also run on its own without Spring (light commands only; heavy commands such as `chat` say they need `kuul.jar`):
+The CLI can also run on its own without Spring (light commands only; heavy commands say they need `kuul.jar`):
 
 ```bash
 java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version
 ```
-
-## Commands <Badge type="info" text="design target" />
-
-| Command | Description | Kind |
-|---|---|---|
-| `init` | Initialize the `.kuul/` workspace without overwriting existing files | Light |
-| `profile list \| create \| show \| delete` | Manage Profiles | Light |
-| `session list` | List sessions | Light |
-| `audit tail` | Show recent audit entries | Light |
-| `chat` | Interactive chat; `--message` sends a single message; `/quit` exits | Heavy |
-| `serve` | Start the HTTP server (port 8080 by default) | Heavy |
-| `gateway` | Long-running daemon; same as `serve` in 1.0, hosts IM channels later | Heavy |
-| `status` | Instance status | Heavy |
-| `provider list` | List providers and their connectivity | Heavy |
-| `tool list` | List registered tools | Heavy |
 
 ## Light vs. heavy commands
 
@@ -49,6 +40,7 @@ kuul init
 kuul profile create sales-insight
 kuul chat --profile sales-insight
 kuul chat --message "Summarize yesterday's alerts"
-kuul serve
-kuul audit tail
+kuul serve --port 9090
+kuul session list --status active
+kuul audit tail -n 50
 ```

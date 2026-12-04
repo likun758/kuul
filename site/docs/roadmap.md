@@ -8,11 +8,11 @@
 
 - [x] 产品调研、需求分析、扩展分析、技术方案
 - [x] Maven 多模块工程骨架、CI
-- [ ] US-1 对接 LLM
-- [ ] US-2 ReAct 循环 + 治理骨架
-- [ ] US-3 Memory
-- [ ] US-4 Tool 体系 + 完整沙箱
-- [ ] US-5 Web Service + 收口
+- [x] US-1 对接 LLM
+- [x] US-2 ReAct 循环 + 治理骨架
+- [x] US-3 Memory
+- [x] US-4 Tool 体系 + 完整沙箱
+- [x] US-5 Web Service + 收口
 - [ ] 1.0 发布与项目主页
 
 推进顺序：**US-1 → US-2 →（US-3 ∥ US-4）→ US-5**。
