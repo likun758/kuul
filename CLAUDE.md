@@ -4,8 +4,8 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 
 ## 当前状态
 
-- 已有 Maven 多模块工程骨架（10 个模块，能编译、测试、打包）和工程地基（JSON 日志、格式 / 规约 / 安全检查），业务功能尚未实现。
-- 准备阶段已完成：宪章在 `.specify/memory/constitution.md`，特性产物在 `specs/001-core-runtime/`（spec、plan、tasks 等）。下一步按 User Story 实施。
+- 核心阶段 5 个 User Story（US-1 ~ US-5）已实现并合入 main（tag `us-1` ~ `us-5`），5 个验收 Demo 有 E2E 测试；当前在 Phase 8 收尾（文档、Docker、最终验收）。
+- 准备阶段已完成：宪章在 `.specify/memory/constitution.md`，特性产物在 `specs/001-core-runtime/`（spec、plan、tasks 等）。
 - 以 `.specify/memory/constitution.md` 为准；下文「不可违反的原则」是它的摘要。
 
 ## 设计文档（docs/init/）
@@ -51,8 +51,8 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 |---|---|
 | `kuul-core` | 引擎（`ReActLoop`、`PromptBuilder`、`ToolExecutor`、`ContextLoader`）、领域模型、`KuulTool` / `ProviderService` / `AuditSink` 等接口 |
 | `kuul-provider` | `ProviderRegistry`、Spring AI 适配、`llm_calls` 记录 |
-| `kuul-memory` | `MemoryService`（统一门面）、`LongTermMemory`、`MemoryTools` |
-| `kuul-tool` | 内置 Tool、`ToolRegistry`、MCP Client、`SandboxChecker` |
+| `kuul-memory` | `MemoryService`（统一门面）、`LongTermMemory`：记忆能力本身 |
+| `kuul-tool` | 内置 Tool（含 `save_memory` / `recall_memory` 的封装 `MemoryTools`）、`ToolRegistry`、MCP Client、`SandboxChecker` |
 | `kuul-governance` | `PolicyGuard`、`AuditService`、`Redactor`、`ConfigLoader` |
 | `kuul-storage` | SQLite、Flyway、各类 Store |
 | `kuul-web` | 6 个 Controller、`ApiKeyFilter`、`GlobalExceptionHandler` |
@@ -63,7 +63,7 @@ kuul 是 **Java 原生、私有部署、可审计的企业级 Agent OS**：一�
 容易放错位置的几件事：
 
 - **SKILL.md 不是 Tool**，它是 prompt 输入，由 `ContextLoader` 加载。Skill 用到的工具仍要在 Profile 里显式授权。
-- **Memory 不并进 Session**：引擎只调用 `MemoryService.context(session)`。`save_memory` / `recall_memory` 是普通 `KuulTool`，同样走 Tool 管线。`MEMORY.md` 不加缓存，每轮重新读。
+- **Memory 不并进 Session**：引擎只调用 `MemoryService.context(session)`。`save_memory` / `recall_memory` 是普通 `KuulTool`，同样走 Tool 管线；它们的封装在 `kuul-tool`（Tool 收口在一个模块，宪章），只调用 `kuul-core` 的 `LongTermMemory` 接口。`MEMORY.md` 不加缓存，每轮重新读。
 - **治理逻辑集中在 `ToolExecutor` 管线**，不要散落到各个 Tool 里。高风险 Tool（`shell`、`write_file`、`http_post`）不能通过通配符授权。
 - **Prompt 注入顺序**：identity（默认 `SOUL.md`）→ `AGENTS.md` → `USER.md` → Skills → `MEMORY.md` → 对话历史。
 - **Tool 输出不可信**：用固定分隔标记包裹后再回填。异常不能抛出 ReAct 循环，一律转成 `ToolResult`。
@@ -117,7 +117,7 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version   # 独立 
 scripts/install-hooks.sh                # 安装 pre-commit（格式 + 宪章守卫），每个 clone 自愿安装一次
 ```
 
-计划中的运行命令（尚未实现）：`init`、`chat`、`serve`、`gateway` 等，见技术方案 §9.3。DeepSeek / Kimi 的真实 Key 冒烟测试单独执行，需要 `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY`。
+运行命令：`init`、`chat`、`serve`、`gateway`、`profile`、`session`、`audit`、`status` 等，见技术方案 §9.3 和官网 CLI 页；`docker build -t kuul .` 构建镜像（需先 `./mvnw package`）。DeepSeek / Kimi 的真实 Key 冒烟测试单独执行，需要 `DEEPSEEK_API_KEY`、`MOONSHOT_API_KEY`。
 
 工程约定：
 

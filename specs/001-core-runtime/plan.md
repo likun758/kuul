@@ -99,9 +99,9 @@ kuul-core/src/test/java/io/kuul/core/testing/   ScriptedProvider, FakeTool（供
 
 kuul-provider/   ProviderRegistryImpl, OpenAiCompatibleProvider, SpringAiMessageMapper, DefinitionOnlyToolCallback, RecordingProviderService
 kuul-governance/ ConfigLoader, SecretResolver, ProfileLoader(+ JSON Schema), ProfileRegistry, PolicyGuardImpl, AuditService, JsonlAuditSink, Redactor
-kuul-tool/       builtin/{FileTools, ShellTool, HttpTools}, SandboxCheckerImpl, ToolRegistryImpl, mcp/McpClientService, plugin/PluginToolScanner
+kuul-tool/       builtin/{FileTools, ShellTool, HttpTools, MemoryTools(save_memory, recall_memory)}, SandboxCheckerImpl, ToolRegistryImpl, mcp/McpClientService, plugin/PluginToolScanner
                  src/test/java/io/kuul/tool/mcp/testserver/  新、旧两套 stdio MCP 测试 Server（test-jar，供 kuul-boot E2E 复用）
-kuul-memory/     MemoryServiceImpl, FileLongTermMemory, MemoryTools(save_memory, recall_memory)
+kuul-memory/     MemoryServiceImpl, FileLongTermMemory
 kuul-storage/    KuulDatabase, SqliteWriteExecutor, JdbcSessionStore, JdbcToolInvocationRecorder, JdbcLlmCallRecorder, SessionArchiver
                  resources/db/migration/V1__init.sql
 kuul-channel/    CliChannel

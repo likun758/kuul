@@ -4,7 +4,7 @@
 >
 > 只记录无法从代码和 git 历史推出来的东西：进度、在途工作、已拍板的决策、待人决定的问题、踩过的坑。规则见 [LoopEngineering.md](LoopEngineering.md) §4。
 
-**最后更新**：2026-12-04 · **当前阶段**：US-5 审查通过、待提交；核心阶段 5 个 Story 全部实现
+**最后更新**：2026-12-04 · **当前阶段**：Phase 8（Polish）代码与文档完成，分支 `001-core-runtime-polish` 未提交；发布前剩 Kimi 冒烟、4 小时压测、新手计时
 
 ## 进度
 
@@ -20,14 +20,15 @@
 | US-2 ReAct + 治理骨架 | ✅ 完成 | tag `us-2`，PR [#6](https://github.com/likun758/kuul/pull/6) 已合并 | T039–T070；Demo 1 E2E 绿，真实 DeepSeek + wttr.in 跑通 |
 | US-3 Memory | ✅ 完成 | tag `us-3`，PR [#7](https://github.com/likun758/kuul/pull/7) 已合并 | T071–T079；Demo 2 |
 | US-4 Tool + 沙箱 | ✅ 完成 | tag `us-4`，PR #7 已合并（含 JDK 21 时序修复 `d3da35f`） | T080–T103；Demo 3 + SandboxBypassTest |
-| US-5 Web + 收口 | 🔄 待提交 | 分支 `001-core-runtime-us5`（未提交）；`kuul-reviewer` PASS，非阻塞项已修 9 处；全量 verify 24/0/0 | T104–T133；Demo 4、Demo 5 E2E 绿；压测报告 `specs/001-core-runtime/perf-report.md`（尾部开销与并发未达标，已记已知问题） |
+| US-5 Web + 收口 | ✅ 完成 | tag `us-5`，PR [#8](https://github.com/likun758/kuul/pull/8) 已合并；`kuul-reviewer` PASS；之后 PR [#9](https://github.com/likun758/kuul/pull/9) 补了可配置 CORS 并更新官网 | T104–T133；Demo 4、Demo 5 E2E 绿；压测报告 `specs/001-core-runtime/perf-report.md`（尾部开销与并发未达标，已记已知问题） |
 
 ## 在途工作
 
-- 分支 `001-core-runtime-us5`：US-5 审查 PASS，修复后全量 verify 绿，等用户同意后提交、打 tag `us-5`。
+- 分支 `001-core-runtime-polish`（未提交）：T134–T136a、T137a、T138 完成；T137 部分完成（本机空目录 + 真实 DeepSeek 跑通 US-2/3/5 与 Docker，缺新手在全新机器上的计时）。verify 24/0/0，`kuul-reviewer` PASS。
+- `/speckit-analyze`（2026-12-04）：D1 CRITICAL 已解决（`MemoryTools` 搬进 `kuul-tool`，见决策）；待处理：F1 FR-037 状态码未列 405 / 415；F2 FR-036 未写 `userId` 缺省取 Key 标识；C1 spec 未提 CORS。
 - `Demo2MemoryAcrossRestartE2ETest` 在一次全量 verify 中失败过一次（`PROVIDER_ERROR`），单独跑与全量重跑均通过、未能复现；已让断言在失败时打印 `llm_calls.error`，下次出现时据此定位。2026-12-04 加 CORS 时全量 verify 的 `kuul-boot` 又失败过一次（输出未保留，未能确认是哪个测试），随后全量与两次 `kuul-boot` 重跑均绿；下次失败务必保留完整日志。
 - 4 小时稳定性压测未执行（只跑了 5 分钟，0 错误）；发布前按 `perf-report.md` 中的命令补跑。
-- Kimi 真实冒烟待补；官网 Memory、Tool、API、快速开始的「设计目标」徽章需用 `/site-loop` 更新（中英同步）。
+- Kimi 真实冒烟待补（需要 `MOONSHOT_API_KEY`）。
 - 审查留给后续的非阻塞项：
   - `SessionLocks` 不清理条目，`serve` 长跑时随会话数增长；
   - `verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
@@ -39,14 +40,15 @@
   - US-5：`kuul.yaml` 里 TLS 密码若含 `${` 会被当作占位符；REST 请求体没有大小上限；Profile 名的正则在 REST 与 ConfigLoader 两处不一致；
   - US-5：缺一条"TLS 端口拒绝明文 HTTP"的测试；`GET /sessions/{id}` 返回的 Tool 输出未脱敏（入库前只脱敏参数）；
   - US-5 性能：SQLite 无连接池、会话追加重写整段 `messages_json`，见 `perf-report.md` 已知问题；
+  - Phase 8：Dockerfile 的基础镜像未按 digest 固定；挂载宿主机目录时需要目录对容器内 `kuul` 用户可写（文档已提示用命名卷）；没有测试断言重命令在 reset 后仍输出 INFO 日志（已对照源码确认）；
   - 待确认：新版 MCP 调用遇到非 `McpException` 的异常（例如超时）会被当作断线并重连，一次慢调用可能让健康的 Server 重启。
 
 ## 下一步
 
-1. 提交 US-5、打 tag `us-5`、推送 / 开 PR（等用户同意）。
-2. `/site-loop` 更新官网：US-3 ~ US-5 已实现的功能改为「可用」，补 Shell 子命令、MCP 默认高风险、REST API 与 HTTPS 说明。
-3. 补跑 4 小时稳定性压测与 Kimi 真实冒烟。
-4. 进入 Phase 8（Polish）：tasks.md T134 起。
+1. 提交 Phase 8、开 PR（等用户同意）。
+2. 补跑 4 小时稳定性压测与 Kimi 真实冒烟；找一名新手在全新机器上按快速开始计时（SC-007）。
+3. 按 analyze 的 F1 / F2 / C1 小改 spec。
+4. 视情况处理"审查留给后续的非阻塞项"（TLS 密码含 `${`、请求体上限、Profile 名正则不一致、会话详情里的 Tool 输出脱敏等）。
 
 ## 已拍板的决策
 
@@ -96,6 +98,9 @@
 | 2026-12-04 | 插件按 JAR 各用一个 `URLClassLoader` 扫描 `.kuul/plugins/`，与内置同名的插件 Tool 跳过；MCP 重连时只替换 MCP 来源的同名空间 Tool | 插件不能覆盖内置 Tool |
 | 2026-12-04 | `kuul-tool` 依赖 `kuul-governance`（读 `McpServersConfig`）；MCP HTTP 测试用嵌入式 Tomcat（test 作用域） | governance 不依赖 tool，无环；SDK 的服务端 HTTP 传输是 Servlet |
 | 2026-12-04 | `Authorization` / `Proxy-Authorization` / `Cookie` 的值必须含占位符（如 `Bearer ${T}`） | US-1 审查遗留项；写死的凭据拒绝加载 |
+| 2026-12-04 | 记忆 Tool 的封装 `MemoryTools` 从 `kuul-memory` 搬到 `kuul-tool/builtin/`（用户决定，不改宪章）：记忆能力本身（`MemoryService`、`LongTermMemory`、文件实现）留在 `kuul-memory`，`kuul-tool` 主代码只依赖 `kuul-core` 的 `LongTermMemory` 接口，测试范围依赖 `kuul-memory` | 宪章"Tool 体系只在 `kuul-tool`"；能力独立、Tool 收口 |
+| 2026-12-04 | 轻命令在 Spring 接管前把 Logback 根级别设为 WARN（`KuulMain`），`-exec.jar` 打入可选依赖 `slf4j-nop` | `kuul init` 等不应把 Flyway INFO 或 SLF4J 警告打到用户终端；Spring Boot 初始化日志时会 `reset()`，重命令日志不受影响（审查对照 4.0.10 源码确认） |
+| 2026-12-04 | Docker：`eclipse-temurin:21-jre`，非 root 用户 `kuul`，工作区卷 `/srv/kuul`，复制预构建的 `kuul.jar`（`.dockerignore` 只放行它），密钥只走环境变量；示例端口只发布到 `127.0.0.1` | 镜像不重复跑 Maven 构建；Docker 发布端口会绕过主机防火墙，对外服务必须经 TLS 或反向代理 |
 | 2026-12-04 | CORS 用 `server.cors.allowed_origins` 开放（用户决定补上配置，而不是删掉技术方案里的这句）：只接受精确来源、不接受 `*`；CORS 过滤器排在 TraceId 之后、ApiKey 之前，预检不需要 Key、不审计；不允许携带凭据 | 默认拒绝；浏览器预检本来就不带 Authorization 头 |
 | 2026-12-04 | 活跃会话唯一约束只对 CLI：`UNIQUE (user_id, profile_name) WHERE status='active' AND channel='cli'`；REST 按 `sessionId` 寻址，`POST /sessions` 每次新建，`/agents/{name}/invoke` 用完即归档 | 只有 CLI 按 (用户, Profile) 找"当前会话"；全渠道唯一会让 REST 的新建与一次性调用互相冲突 |
 | 2026-12-04 | `AgentServiceImpl` 复用 MDC 里已有的 trace id；REST 请求的 `X-Trace-Id`、审计、`llm_calls`、`tool_invocations`、日志共用一个 | FR-014 要求一个请求一个 trace |
@@ -108,7 +113,6 @@
 
 ## 待人决定
 
-- 宪章「架构与安全约束」写"Tool 体系只在 `kuul-tool` 一个模块中"，但 CLAUDE.md、任务 T076 与技术方案都把 `save_memory` / `recall_memory` 放在 `kuul-memory`（代码照此实现）。宪章措辞是否要改，由你决定（AI 不改宪章）。
 - 架构图是白底，暗色模式下不协调。是否要做暗色版本？
 - 是否给仓库开启分支保护（要求 CI 通过才能合并）？
 - 是否把 `scripts/verify.sh --fast` 加进 `ci.yml`，让宪章守卫也在 CI 上把关？
@@ -128,6 +132,7 @@
 - **英文 SVG 比中文长**：翻译后要量一下文字是否超出方框（`verify.sh` 不查这一项，要在浏览器里检查）。
 - **PR 合并后**：原分支不要再复用，从最新的 `main` 拉新分支。
 - **Spring AI 2.0.3 的 OpenAI 模块会读环境变量**：`apiKey` 为 `null` 时用 `OPENAI_API_KEY`，`baseUrl` 为 `null` 时用 `OPENAI_BASE_URL`；带 Prompt 级 options 时不会合并模型默认 options（每次请求都要带 `model`）。`EmptyUsage` 返回 0 而不是 null。
+- **JDK 24+ 的本地代码警告（JEP 472）**：SQLite 驱动 `System.load` 会在 JDK 24+ 打 4 行 WARNING，将来的 JDK 会直接拒绝。可执行 JAR 的 manifest 必须带 `Enable-Native-Access: ALL-UNNAMED`（`verify.sh` 已检查）；用 `-cp` 启动的测试要显式加 `--enable-native-access=ALL-UNNAMED`。本机只有 JDK 21 时看不到，CI 的 JDK 25 才会暴露，可用 `~/Tools/Language/JVM/jdk-24.0.2.jdk` 复现。
 - **宪章守卫按文本匹配**：注释里写 `ChatClient` 也会触发 C4 守卫，改措辞，不要放宽守卫。
 - **kuul-core 测试需要真正的 SLF4J 实现**：只有 `slf4j-api` 时 MDC 是空实现，`trace_id` 测试会失败；已加 test 作用域的 logback。
 - **本机 shell 导出了 `OPENAI_API_KEY`**：任何"无 Key"场景的测试都会被它污染，断言必须检查请求头真的没有带出去。

@@ -13,7 +13,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0-6DB33F.svg)](https://spring.io/projects/spring-boot)
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-2.x-6DB33F.svg)](https://docs.spring.io/spring-ai/reference/)
 [![MCP](https://img.shields.io/badge/MCP-2026--07--28-purple.svg)](https://modelcontextprotocol.io/)
-[![Status](https://img.shields.io/badge/status-design%20phase-lightgrey.svg)](#项目状态)
+[![Status](https://img.shields.io/badge/status-1.0%20core%20implemented-blue.svg)](#项目状态)
 
 [官网](https://likun758.github.io/kuul/) · [简介](#简介) · [特性](#特性) · [快速开始](#快速开始) · [架构](#架构) · [路线图](#路线图) · [文档](#文档) · [参与贡献](#参与贡献)
 
@@ -21,8 +21,8 @@
 
 ---
 
-> [!WARNING]
-> kuul 目前处于**早期阶段**：设计文档已完成，Maven 工程骨架已搭好，业务功能尚未实现。下文的 `init`、`chat`、`serve` 等用法是设计目标，不代表当前可用。欢迎在 Issue 中讨论设计。
+> [!NOTE]
+> kuul 1.0 的核心功能（五大能力 + 治理基线）已经实现，5 个验收 Demo 全部跑通，正在做发布前的收尾，尚未正式发布。欢迎试用并在 Issue 中反馈。
 
 ## 简介
 
@@ -59,9 +59,6 @@ OpenClaw、Hermes Agent 等开源 Agent OS 在 2026 年迅速流行，但它们�
 
 ## 快速开始
 
-> [!NOTE]
-> 以下为设计目标，代码完成后可用。
-
 **环境要求**：JDK 21+（推荐 25 LTS）。仓库自带 Maven Wrapper，不需要单独安装 Maven。
 
 ```bash
@@ -80,9 +77,17 @@ export DEEPSEEK_API_KEY=sk-...
 # 在终端里对话
 java -jar kuul.jar chat
 
-# 或者启动 HTTP 服务
+# 或者启动 HTTP 服务（对外提供服务时请开启 HTTPS，见官网快速开始）
 export KUUL_API_KEYS=your-api-key
 java -jar kuul.jar serve
+```
+
+也可以用 Docker 运行（镜像内就是同一个 `kuul.jar`，工作区放在卷里，密钥只走环境变量；端口只发布在本机，对外服务请加 TLS 或反向代理）：
+
+```bash
+docker build -t kuul .
+docker run --rm -v kuul-data:/srv/kuul kuul init
+docker run -d -p 127.0.0.1:8080:8080 -v kuul-data:/srv/kuul -e DEEPSEEK_API_KEY -e KUUL_API_KEYS kuul
 ```
 
 通过 REST API 调用 Agent：
@@ -123,7 +128,7 @@ policy:
   file:
     allowed_paths: [./workspace]
   shell:
-    allowed_commands: [kubectl, git]
+    allowed_commands: ["kubectl get", "git status"]   # 可以限定到子命令
 settings:
   max_iterations: 10
   max_history_turns: 20
@@ -140,7 +145,7 @@ settings:
 ├── AGENTS.md  SOUL.md  USER.md
 ├── profiles/            # 每个 Agent 一份 YAML
 ├── skills/<name>/SKILL.md
-├── memory/MEMORY.md     # 长期记忆
+├── memory/<profile>/<user>/MEMORY.md   # 长期记忆，按 Profile 和用户隔离
 ├── plugins/             # @Tool Bean 的 JAR
 ├── data/kuul.db         # SQLite
 └── logs/{app,audit}/    # 应用日志与审计日志
@@ -179,11 +184,12 @@ settings:
 - [x] 产品调研、需求分析、技术方案
 - [x] Maven 多模块工程骨架
 - [x] 项目官网（`site/`）
-- [ ] US-1 对接 LLM
-- [ ] US-2 ReAct 循环 + 治理骨架
-- [ ] US-3 Memory
-- [ ] US-4 Tool 体系 + 完整沙箱
-- [ ] US-5 Web Service + 收口
+- [x] US-1 对接 LLM
+- [x] US-2 ReAct 循环 + 治理骨架
+- [x] US-3 Memory
+- [x] US-4 Tool 体系 + 完整沙箱
+- [x] US-5 Web Service + 收口
+- [ ] 发布前收尾（文档、Docker、最终验收）
 - [ ] 1.0 发布
 
 ### 不做什么

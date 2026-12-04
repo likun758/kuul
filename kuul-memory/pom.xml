@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>kuul-memory</artifactId>
-    <description>MemoryService facade, LongTermMemory (MEMORY.md) and memory tools.</description>
+    <description>MemoryService facade and LongTermMemory (MEMORY.md).</description>
 
     <dependencies>
         <dependency>

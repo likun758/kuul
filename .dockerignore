@@ -1,0 +1,3 @@
+# The image only needs the built JAR; keep everything else (sources, .kuul/, secrets) out.
+*
+!kuul-boot/target/kuul.jar

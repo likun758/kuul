@@ -197,7 +197,7 @@ providers:
 |---|---|
 | 会话记忆 | 委托给 `SessionStore`（SQLite） |
 | `LongTermMemory` | 操作 `.kuul/memory/<profile>/<userKey>/MEMORY.md`（按 Profile + 用户隔离，见下文；`userKey` 在大小写不敏感的文件系统上也不冲突，含大写字母的 ID 会加哈希后缀），提供四个方法：`append`（自动加日期标题，加文件锁）、`load`（超过 4000 字时只保留最近的内容）、`recall(query, mode)`（核心阶段只支持 `keyword` 模式，接口已为 `semantic` 预留）、`truncateIfNeeded` |
-| `MemoryTools` | 把 `save_memory` / `recall_memory` 作为内置 Tool 注册，和其他 Tool 一样走同一条管线 |
+| 记忆 Tool | `save_memory` / `recall_memory` 的 Tool 封装在 `kuul-tool`（`builtin/MemoryTools`），只依赖 `kuul-core` 的 `LongTermMemory` 接口、把调用转给它；记忆能力本身留在本模块。和其他 Tool 一样走同一条管线 |
 
 - **按 Profile + 用户隔离**：每个 (Profile, 用户) 组合一份 `MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。
   - 用户与 Session 一致：CLI 取操作系统用户；REST 取调用方传入的 `userId`，未传时取 API Key 标识。
@@ -427,8 +427,8 @@ settings:
 |---|---|
 | `kuul-core` | 引擎（ReActLoop、PromptBuilder、ToolExecutor、ContextLoader）、领域模型，以及 `KuulTool`、`ProviderService`、`AuditSink` 等接口。**不依赖 Spring AI** |
 | `kuul-provider` | `ProviderRegistry`、Spring AI 适配、`llm_calls` 记录 |
-| `kuul-memory` | `MemoryService`、`LongTermMemory`、`MemoryTools` |
-| `kuul-tool` | 内置 Tool、`ToolRegistry`、MCP Client、`SandboxChecker` |
+| `kuul-memory` | `MemoryService`、`LongTermMemory`（记忆能力本身） |
+| `kuul-tool` | 内置 Tool（含记忆 Tool 的封装）、`ToolRegistry`、MCP Client、`SandboxChecker` |
 | `kuul-governance` | `PolicyGuard`、`AuditService`、`Redactor`、`ConfigLoader` |
 | `kuul-storage` | SQLite、Flyway、各类 Store 实现 |
 | `kuul-web` | Controller、`ApiKeyFilter`、异常处理 |

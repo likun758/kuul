@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>kuul-tool</artifactId>
-    <description>Built-in tools, ToolRegistry, MCP client and SandboxChecker.</description>
+    <description>Built-in tools (incl. the memory tool wrappers), ToolRegistry, MCP client and SandboxChecker.</description>
 
     <dependencies>
         <dependency>
@@ -34,6 +34,13 @@
             <groupId>io.kuul</groupId>
             <artifactId>kuul-core</artifactId>
             <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test only: MemoryToolsTest runs the memory tools over the real file memory. The main code
+             depends only on kuul-core's LongTermMemory interface. -->
+        <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-memory</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

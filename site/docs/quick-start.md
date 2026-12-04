@@ -95,9 +95,73 @@ curl -X POST http://localhost:8080/api/v1/agents/default/invoke \
   "toolCalls": [ { "name": "http_get", "status": "completed" } ] }
 ```
 
-`/agents/{name}/invoke` 每次新建会话、用完即归档；多轮对话用 `POST /sessions` 和 `POST /sessions/{id}/messages`，见 [REST API](./api)。需要 HTTPS 时在 `kuul.yaml` 的 `server.tls` 里配置证书，见[配置](./configuration)。
+`/agents/{name}/invoke` 每次新建会话、用完即归档；多轮对话用 `POST /sessions` 和 `POST /sessions/{id}/messages`，见 [REST API](./api)。对外提供服务前请先[开启 HTTPS](#开启-https)。
 
 运行情况可以用 `kuul status` 查看，最近的审计记录用 `kuul audit tail`。
+
+## 开启 HTTPS <Badge type="tip" text="可用" />
+
+::: warning 明文 HTTP 下 API Key 可被窃听
+只在本机试用时可以用 HTTP；对外提供服务时，开启内置 TLS 或放在终止 TLS 的反向代理之后，二选一。
+:::
+
+**内置 TLS**：把证书和私钥放到 `.kuul/certs/`，在 `kuul.yaml` 中开启：
+
+```yaml
+server:
+  port: 8443
+  tls:
+    enabled: true
+    cert: ./certs/server.crt     # 相对路径以 .kuul/ 为基准
+    key: ./certs/server.key
+    # 或者 PKCS12 / JKS：keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+```
+
+开启后该端口只接受 HTTPS，明文请求返回 400；证书文件不存在或口令缺失时启动失败，并报出字段路径。用自签名证书验证：
+
+```bash
+curl --cacert .kuul/certs/server.crt https://localhost:8443/api/v1/health
+```
+
+**反向代理**：kuul 保持 HTTP，由 Nginx 终止 TLS；防火墙只放行 443，不要对外开放 kuul 的端口。
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name kuul.example.com;
+    ssl_certificate     /etc/nginx/certs/kuul.crt;
+    ssl_certificate_key /etc/nginx/certs/kuul.key;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 90s;   # Agent 调用最长 60 秒
+    }
+}
+```
+
+## Docker <Badge type="tip" text="可用" />
+
+仓库根目录的 `Dockerfile` 把同一个 `kuul.jar` 装进 JRE 21 镜像：
+
+```bash
+./mvnw package                                   # 先构建 kuul-boot/target/kuul.jar
+docker build -t kuul .
+docker volume create kuul-data
+docker run --rm -v kuul-data:/srv/kuul kuul init
+
+export DEEPSEEK_API_KEY=sk-... KUUL_API_KEYS=your-api-key
+docker run -d --name kuul -p 127.0.0.1:8080:8080 -v kuul-data:/srv/kuul \
+  -e DEEPSEEK_API_KEY -e KUUL_API_KEYS kuul       # 默认命令是 serve
+```
+
+- 工作区 `.kuul/`（配置、Profile、记忆、SQLite、审计日志）在卷 `/srv/kuul` 里，重建容器不会丢；
+- 端口只发布在本机（`127.0.0.1`）：Docker 发布的端口会绕过 ufw 等主机防火墙，对外服务时让反向代理转发到这里，或者开启内置 TLS（证书放在卷里的 `/srv/kuul/.kuul/certs/`，配置方式见上一节）后再发布到外网；
+- 容器以非 root 用户 `kuul` 运行，请用命名卷：挂载宿主机目录时需要该目录允许容器内的 `kuul` 用户写入；
+- 密钥只通过环境变量传入，不写进镜像。`-e NAME` 不带值时取当前 shell 里的值；
+- 其他命令同样可用，例如 `docker run --rm -v kuul-data:/srv/kuul -e DEEPSEEK_API_KEY kuul chat --message "你好"`。
 
 ## 1.0 的验收 Demo
 

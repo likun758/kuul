@@ -169,6 +169,17 @@ else
   else bad "Maven verify (compile, test, package, format, coding rules, SpotBugs)" "$(tail -30 "$log")"; fi
   rm -f "$log"
 
+  # JDK 24+ warns (and a future JDK will refuse) when SQLite's driver loads native code, unless
+  # the main manifest enables native access: both runnable JARs must carry the attribute.
+  missing=""
+  for jar in kuul-boot/target/kuul.jar kuul-cli/target/kuul-cli-*-exec.jar; do
+    if ! unzip -p "$jar" META-INF/MANIFEST.MF 2>/dev/null | grep -q "^Enable-Native-Access: ALL-UNNAMED"; then
+      missing="$missing $jar"
+    fi
+  done
+  if [ -z "$missing" ]; then ok "runnable JARs enable native access (no JEP 472 warning on JDK 24+)"
+  else bad "runnable JARs enable native access (no JEP 472 warning on JDK 24+)" "missing in:$missing"; fi
+
   if [ "$SITE" = 1 ] && [ -d site ]; then
     if [ -d site/node_modules ]; then
       log=$(mktemp)

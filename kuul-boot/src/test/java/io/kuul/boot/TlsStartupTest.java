@@ -100,6 +100,20 @@ class TlsStartupTest {
                                             .build(),
                                     HttpResponse.BodyHandlers.ofString());
             assertThat(r.body()).contains("\"database\"");
+
+            // the TLS port never serves plain HTTP (an API key sent that way is refused)
+            HttpResponse<String> plain =
+                    java.net.http.HttpClient.newHttpClient()
+                            .send(
+                                    HttpRequest.newBuilder(
+                                                    URI.create(
+                                                            "http://localhost:"
+                                                                    + port
+                                                                    + "/api/v1/health"))
+                                            .build(),
+                                    HttpResponse.BodyHandlers.ofString());
+            assertThat(plain.statusCode()).isEqualTo(400);
+            assertThat(plain.body()).doesNotContain("\"database\"");
         }
     }
 
