@@ -10,7 +10,7 @@
 - 每个请求（`/health` 除外）在响应后写一条 `api_access` 审计：鉴权失败 `outcome=unauthorized`，2xx `outcome=ok`，4xx / 5xx `outcome=error`；摘要含方法、路径、状态码。
 - 每个请求生成 `trace_id`，放入 MDC，并通过响应头 `X-Trace-Id` 返回。
 - 同步返回；单次 Agent 调用最长 60 秒。
-- CORS 默认关闭。
+- CORS 默认关闭；`server.cors.allowed_origins` 配置后只对列出的来源开放（见 [config-schemas.md](config-schemas.md)）。预检 `OPTIONS` 在鉴权之前应答、不审计；来源不在列表中返回 403；允许方法 GET / POST / DELETE，允许请求头 `Authorization`、`Content-Type`、`X-Trace-Id`，暴露 `X-Trace-Id`，不允许携带凭据（Cookie）。
 - HTTPS：`kuul.yaml` 中 `server.tls.enabled=true` 时只监听 HTTPS（见 [config-schemas.md](config-schemas.md)）。
 
 ### 错误响应

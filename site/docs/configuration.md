@@ -30,6 +30,8 @@ server:
     cert: ./certs/server.crt
     key: ./certs/server.key
     # 或 keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+  cors:                  # 可选，默认关闭；只接受精确来源 scheme://host[:port]，不接受 * 和路径
+    allowed_origins: [https://console.example.com]
 
 session:
   idle_timeout: 30m      # 空闲多久后归档

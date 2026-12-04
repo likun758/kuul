@@ -30,6 +30,8 @@ server:
     cert: ./certs/server.crt
     key: ./certs/server.key
     # or keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+  cors:                  # optional, off by default; exact origins scheme://host[:port] only, no * or paths
+    allowed_origins: [https://console.example.com]
 
 session:
   idle_timeout: 30m      # archive after this much inactivity

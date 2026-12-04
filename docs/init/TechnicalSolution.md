@@ -287,9 +287,9 @@ crm:
 | 状态码 | 400 参数错误 · 401 未鉴权 · 404 资源不存在 · 409 会话正忙 · 500 内部错误 · 503 Provider 故障 · 504 超时 |
 | 请求与返回上限 | 单条消息最大 32KB；查询会话历史时最多返回最近 100 条 |
 | 超时 | 每次 Agent 调用最长 60 秒 |
-| CORS | 默认关闭，需要时通过配置开放 |
+| CORS | 默认关闭。`kuul.yaml` 的 `server.cors.allowed_origins` 列出精确的来源（`https://host[:port]`，不接受 `*` 和路径）后开放：预检请求由 CORS 过滤器在鉴权之前应答，其他来源返回 403；实际请求仍需 API Key 并照常审计。只允许 GET / POST / DELETE 和 `Authorization`、`Content-Type`、`X-Trace-Id` 请求头，暴露 `X-Trace-Id`，不带 Cookie |
 | HTTPS | 内置 TLS 可选开启，默认 HTTP。以明文 HTTP 对外暴露时 API Key 可被窃听，生产环境应开启 TLS 或放在终止 TLS 的反向代理之后 |
-| `/memory` | 必须带 `profile` 和 `userId` 参数，返回该组合的 `MEMORY.md` |
+| `/memory` | 必须带 `profile` 参数，`userId` 缺省时取调用方 Key 的标识；返回该组合的 `MEMORY.md` |
 
 ---
 

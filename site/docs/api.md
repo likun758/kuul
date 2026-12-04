@@ -65,7 +65,7 @@ Key 从环境变量 `KUUL_API_KEYS` 读取（多个 Key 用逗号分隔），用
 | 单条消息 | 最大 32 KB |
 | 会话历史查询 | 最多返回最近 100 条 |
 | 超时 | 每次 Agent 调用最长 60 秒 |
-| CORS | 关闭 |
+| CORS | 默认关闭；在 `kuul.yaml` 的 `server.cors.allowed_origins` 列出来源后开放（见[配置](./configuration)）。浏览器的预检请求不需要 Key，其他来源返回 403，实际请求仍要鉴权 |
 | HTTPS | 内置 TLS 可选开启（见[配置](./configuration)），也可以放在终止 TLS 的反向代理之后。明文 HTTP 下 API Key 可被窃听 |
 | `/health` | 检查数据库和各 Provider 连通性，结果缓存 30 秒 |
 

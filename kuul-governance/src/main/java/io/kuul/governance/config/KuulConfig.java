@@ -4,6 +4,7 @@ import io.kuul.core.model.SandboxPolicy;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -80,16 +81,21 @@ public record KuulConfig(
         }
     }
 
-    /** HTTP server. */
-    public record Server(int port, Tls tls) {
+    /**
+     * HTTP server. {@code corsAllowedOrigins} are exact origins ({@code scheme://host[:port]});
+     * empty means CORS is off.
+     */
+    public record Server(int port, Tls tls, List<String> corsAllowedOrigins) {
         public static final int DEFAULT_PORT = 8080;
 
         public Server {
             tls = tls == null ? Tls.disabled() : tls;
+            corsAllowedOrigins =
+                    corsAllowedOrigins == null ? List.of() : List.copyOf(corsAllowedOrigins);
         }
 
         public static Server defaults() {
-            return new Server(DEFAULT_PORT, Tls.disabled());
+            return new Server(DEFAULT_PORT, Tls.disabled(), List.of());
         }
     }
 

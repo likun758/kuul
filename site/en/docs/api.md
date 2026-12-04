@@ -65,7 +65,7 @@ All errors share one shape:
 | Message size | 32 KB max |
 | Session history | Latest 100 messages at most |
 | Timeout | 60 seconds per agent call |
-| CORS | Off |
+| CORS | Off by default; list origins under `server.cors.allowed_origins` in `kuul.yaml` to open it (see [Configuration](./configuration)). Browser preflights need no key, other origins get 403, actual requests still need a key |
 | HTTPS | Built-in TLS is optional (see [Configuration](./configuration)); or run behind a reverse proxy that terminates TLS. Over plain HTTP, API keys can be sniffed |
 | `/health` | Checks the database and every provider; result cached for 30 seconds |
 

@@ -41,6 +41,8 @@ class ConfigLoaderTest {
               port: 9090
               tls:
                 enabled: false
+              cors:
+                allowed_origins: [https://console.example.com, "http://localhost:5173"]
             session:
               idle_timeout: 30m
             agent:
@@ -82,6 +84,8 @@ class ConfigLoaderTest {
 
         assertThat(config.server().port()).isEqualTo(9090);
         assertThat(config.server().tls().enabled()).isFalse();
+        assertThat(config.server().corsAllowedOrigins())
+                .containsExactly("https://console.example.com", "http://localhost:5173");
         assertThat(config.session().idleTimeout()).isEqualTo(Duration.ofMinutes(30));
         assertThat(config.agent().deadline()).isEqualTo(Duration.ofSeconds(60));
         assertThat(config.agent().toolTimeout()).isEqualTo(Duration.ofSeconds(20));
@@ -101,6 +105,7 @@ class ConfigLoaderTest {
                                             model: qwen3
                                         """));
         assertThat(config.server().port()).isEqualTo(8080);
+        assertThat(config.server().corsAllowedOrigins()).isEmpty();
         assertThat(config.session().idleTimeout()).isEqualTo(Duration.ofMinutes(30));
         assertThat(config.agent().deadline()).isEqualTo(Duration.ofSeconds(60));
         assertThat(config.agent().toolTimeout()).isEqualTo(Duration.ofSeconds(30));
@@ -201,5 +206,33 @@ class ConfigLoaderTest {
         Path ok = write(base + "sandbox:\n  file: { allowed_paths: [./workspace] }\n");
         assertThat(loader(Map.of()).load(ok).sandbox().file().allowedPaths())
                 .containsExactly("./workspace");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "\"*\"",
+                "https://*.example.com",
+                "https://console.example.com/app",
+                "console.example.com",
+                "ftp://console.example.com"
+            })
+    void corsOriginsMustBeExactOrigins(String origin) throws Exception {
+        Path file =
+                write(
+                        """
+                        providers:
+                          local:
+                            type: openai-compatible
+                            base_url: http://localhost:11434/v1
+                            model: qwen3
+                        server:
+                          cors:
+                            allowed_origins: [%s]
+                        """
+                                .formatted(origin));
+        assertThatThrownBy(() -> loader(Map.of()).load(file))
+                .isInstanceOf(ConfigException.class)
+                .hasMessageContaining("/server/cors/allowed_origins");
     }
 }

@@ -40,6 +40,8 @@ server:
     key: ./certs/server.key
     # keystore: ./certs/kuul.p12
     # keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
+  cors:                               # 可选；不写或为空 = 关闭
+    allowed_origins: [https://console.example.com]   # 精确来源 scheme://host[:port]，不接受 * 和路径
 session:
   idle_timeout: 30m
 agent:
