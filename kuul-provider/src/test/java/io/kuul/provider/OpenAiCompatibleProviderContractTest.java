@@ -224,4 +224,50 @@ class OpenAiCompatibleProviderContractTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("ToolExecutor");
     }
+
+    @Test
+    void namespacedToolNamesAreEncodedForTheWireAndDecodedBack() {
+        // OpenAI-compatible APIs only accept ^[a-zA-Z0-9_-]+$ (DeepSeek returns 400 for a dot)
+        String reply =
+                ChatStubs.toolCalls()
+                        .replace(
+                                "\"name\":\"http_get\"",
+                                "\"name\":\"testsrv__list_pull_requests\"");
+        wm.stubFor(post(urlEqualTo("/chat/completions")).willReturn(okJson(reply)));
+        ToolSpec mcp =
+                new ToolSpec(
+                        "testsrv.list_pull_requests",
+                        "List PRs",
+                        JSON.readTree("{\"type\":\"object\"}"),
+                        ToolSpec.Risk.LOW,
+                        ToolSpec.Source.MCP);
+        ToolCall earlier = ToolCall.of("call_0", "testsrv.list_pull_requests", JSON.readTree("{}"));
+        ProviderRequest req =
+                new ProviderRequest(
+                        "deepseek",
+                        List.of(
+                                Message.user("go"),
+                                Message.assistant(null, List.of(earlier)),
+                                Message.tool("call_0", "<<<TOOL_OUTPUT>>>ok"),
+                                Message.user("again")),
+                        List.of(mcp),
+                        null,
+                        CTX);
+
+        ProviderResponse response = provider(Duration.ofSeconds(5)).chat(req);
+
+        assertThat(response.toolCalls().get(0).name()).isEqualTo("testsrv.list_pull_requests");
+        wm.verify(
+                postRequestedFor(urlEqualTo("/chat/completions"))
+                        .withRequestBody(
+                                matchingJsonPath(
+                                        "$.tools[0].function.name",
+                                        equalTo("testsrv__list_pull_requests")))
+                        .withRequestBody(
+                                matchingJsonPath(
+                                        "$.messages[1].tool_calls[0].function.name",
+                                        equalTo("testsrv__list_pull_requests"))));
+        assertThat(wm.getAllServeEvents().get(0).getRequest().getBodyAsString())
+                .doesNotContain("testsrv.list_pull_requests");
+    }
 }

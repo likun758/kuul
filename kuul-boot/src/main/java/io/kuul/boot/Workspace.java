@@ -18,6 +18,20 @@ public record Workspace(Path root) {
         return root.resolve("kuul.yaml");
     }
 
+    public Path mcpServersYaml() {
+        return root.resolve("mcp_servers.yaml");
+    }
+
+    /** Java plugin JARs with {@code @Tool} classes. */
+    public Path pluginsDir() {
+        return root.resolve("plugins");
+    }
+
+    /** Long-term memory: {@code memory/<profile>/<user>/MEMORY.md}. */
+    public Path memoryDir() {
+        return root.resolve("memory");
+    }
+
     /** Where the daily audit JSONL files go. */
     public Path auditDir() {
         return root.resolve("logs").resolve("audit");

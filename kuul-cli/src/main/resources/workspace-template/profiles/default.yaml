@@ -8,7 +8,7 @@ provider:
   temperature: 0.2
 # Allow-list: a tool runs only if it is listed here. HIGH-risk tools
 # (write_file, shell, http_post) must be listed by name.
-tools: [http_get, write_file]
+tools: [http_get, write_file, save_memory, recall_memory]
 policy:
   file: { allowed_paths: [./workspace] }
 channels: [cli, rest]

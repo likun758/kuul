@@ -12,7 +12,7 @@
 
 ## Long-term memory: one MEMORY.md per Profile and user
 
-Long-term memory is isolated per **(Profile, user)** at `.kuul/memory/<profile>/<user>/MEMORY.md`. The same user doesn't see it from another agent, and another user doesn't see it from the same agent.
+Long-term memory is isolated per **(Profile, user)** at `.kuul/memory/<profile>/<user>/MEMORY.md`. The same user doesn't see it from another agent, and another user doesn't see it from the same agent. A user ID with upper-case letters gets a hash suffix on its directory (for example `Alice` → `alice~3bc51062`), so `Alice` and `alice` never share memory, even on a case-insensitive file system.
 
 - The user is the session's user: the OS user for the CLI; for REST, the `userId` the caller passes, or the API key ID if none is given.
 - The user ID becomes part of a path, so only letters, digits and `._@-` are allowed, 1–64 characters; anything else is rejected.

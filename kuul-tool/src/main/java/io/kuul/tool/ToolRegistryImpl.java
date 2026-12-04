@@ -24,6 +24,37 @@ public final class ToolRegistryImpl implements ToolRegistry {
         all.forEach(this::register);
     }
 
+    /**
+     * Replaces every tool named {@code <namespace>.*} with {@code tools} (an MCP server's tools
+     * after a reconnect). Other tools are untouched.
+     */
+    public void replaceNamespace(String namespace, Collection<? extends KuulTool> tools) {
+        String prefix = namespace + ".";
+        for (KuulTool t : tools) {
+            if (!t.spec().name().startsWith(prefix)) {
+                throw new IllegalArgumentException(
+                        t.spec().name() + " is not in namespace " + namespace);
+            }
+        }
+        java.util.Set<String> fresh = new java.util.HashSet<>();
+        for (KuulTool t : tools) {
+            KuulTool existing = this.tools.get(t.spec().name());
+            if (existing != null && existing.spec().source() != ToolSpec.Source.MCP) {
+                throw new IllegalStateException(
+                        "a non-MCP tool named '" + t.spec().name() + "' is already registered");
+            }
+            this.tools.put(t.spec().name(), t);
+            fresh.add(t.spec().name());
+        }
+        // drop tools the server no longer offers; never touch non-MCP tools
+        this.tools
+                .entrySet()
+                .removeIf(e ->
+                        e.getKey().startsWith(prefix)
+                                && !fresh.contains(e.getKey())
+                                && e.getValue().spec().source() == ToolSpec.Source.MCP);
+    }
+
     @Override
     public Optional<KuulTool> find(String name) {
         return Optional.ofNullable(tools.get(name));

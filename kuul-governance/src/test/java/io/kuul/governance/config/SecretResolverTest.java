@@ -114,4 +114,23 @@ class SecretResolverTest {
         JsonNode in = yaml("port: 8080\nlist: [a, b]\nname: deepseek\n");
         assertThat(resolver(Map.of()).resolve(in, "kuul.yaml")).isEqualTo(in);
     }
+
+    @Test
+    void credentialHeadersMustCarryAPlaceholder() {
+        SecretResolver r = new SecretResolver(Map.of("CRM_TOKEN", "t-1")::get, Path.of("."));
+
+        JsonNode ok =
+                r.resolve(
+                        YAML.readTree("headers: { Authorization: \"Bearer ${CRM_TOKEN}\" }"),
+                        "mcp_servers.yaml");
+        assertThat(ok.path("headers").path("Authorization").asString()).isEqualTo("Bearer t-1");
+
+        assertThatThrownBy(() ->
+                        r.resolve(
+                                YAML.readTree("headers: { Authorization: \"Bearer abc123\" }"),
+                                "mcp_servers.yaml"))
+                .isInstanceOf(ConfigException.class)
+                .hasMessageContaining("/headers/Authorization")
+                .hasMessageNotContaining("abc123");
+    }
 }

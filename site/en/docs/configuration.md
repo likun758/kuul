@@ -17,9 +17,9 @@ providers:
 
 sandbox:              # global ceiling; Profiles can only narrow it
   file:
-    allowed_paths: [./workspace]   # relative to the directory that contains .kuul/
+    allowed_paths: [./workspace]   # relative to the directory that contains .kuul/; must not contain .kuul/
   shell:
-    allowed_commands: [kubectl, git, ls, cat]
+    allowed_commands: [ls, "git status", "git log", "kubectl get"]   # may name a subcommand; a bare name trusts the command fully
   http:
     allowed_domains: ["*.github.com", api.weather.example]
 
@@ -50,7 +50,7 @@ policy:
   file:
     allowed_paths: [./workspace]
   shell:
-    allowed_commands: [kubectl, git]
+    allowed_commands: ["kubectl get", "git status"]
 bootstrap: [AGENTS.md, SOUL.md, USER.md]
 settings:
   max_iterations: 10

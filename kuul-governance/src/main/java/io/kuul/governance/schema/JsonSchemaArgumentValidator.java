@@ -17,8 +17,12 @@ import tools.jackson.databind.JsonNode;
  */
 public final class JsonSchemaArgumentValidator implements ArgumentValidator {
 
+    /** Never fetches a remote $ref / $schema: an MCP server's schema must not trigger requests. */
     private final SchemaRegistry registry =
-            SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+            SchemaRegistry.withDefaultDialect(
+                    SpecificationVersion.DRAFT_2020_12,
+                    b -> b.schemaLoader(loader -> loader.fetchRemoteResources(false)));
+
     private final Map<JsonNode, Schema> cache = new ConcurrentHashMap<>();
 
     @Override

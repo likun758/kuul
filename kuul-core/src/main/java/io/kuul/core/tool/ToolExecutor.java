@@ -340,7 +340,7 @@ public final class ToolExecutor {
                             c.userId(),
                             null,
                             c.profileName(),
-                            outcome.denied()
+                            outcome.denied() || result.status() == ToolResult.Status.DENIED
                                     ? AuditEvent.Action.POLICY_DENIED
                                     : AuditEvent.Action.TOOL_CALL,
                             call.name(),

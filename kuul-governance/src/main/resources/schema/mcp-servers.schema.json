@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kuul.io/schema/mcp-servers.schema.json",
+  "title": "mcp_servers.yaml",
+  "type": "object",
+  "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["transport"],
+    "properties": {
+      "transport": { "enum": ["stdio", "http"] },
+      "protocol": { "enum": ["auto", "2026-07-28", "2025-11-25"] },
+      "command": { "type": "string", "minLength": 1 },
+      "args": { "type": "array", "items": { "type": "string" } },
+      "env": { "type": "object", "additionalProperties": { "type": "string" } },
+      "url": { "type": "string", "pattern": "^https?://" },
+      "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+      "risk": {
+        "type": "object",
+        "additionalProperties": { "enum": ["LOW", "HIGH"] }
+      }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "transport": { "const": "stdio" } } },
+        "then": { "required": ["command"] }
+      },
+      {
+        "if": { "properties": { "transport": { "const": "http" } } },
+        "then": { "required": ["url"] }
+      }
+    ]
+  }
+}

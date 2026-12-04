@@ -83,6 +83,9 @@
 - **Decision**：路径为 `.kuul/memory/<profile>/<userKey>/MEMORY.md`。
   - `userKey` 由用户 ID 规范化得到：允许 `[A-Za-z0-9._@-]`，长度 1–64，且不能是 `.` 或 `..`；不合法的用户 ID 在入口处
     （REST 400 / CLI 报错）拒绝，**不做转义**，避免两个不同 ID 映射到同一目录。
+  - 目录名 `userKey` 必须在大小写不敏感的文件系统（macOS、Windows 默认）上也不冲突：用户 ID 不含大写字母时
+    `userKey` 就是用户 ID 本身；含大写字母时为"小写后的 ID + `~` + 原 ID 的 SHA-256 前 8 位十六进制"（如 `Alice` →
+    `alice~3bc51062`）。`~` 不在用户 ID 字符集内，所以不会与任何真实 ID 撞名（US-3 审查发现，2026-12-04 补充）。
   - 路径拼接后同样 `normalize` 并校验仍在 `.kuul/memory/` 之下（与文件沙箱相同的防穿越逻辑）。
   - CLI 的用户 ID 取 `System.getProperty("user.name")`；REST 取请求体 `userId`，缺省时取 API Key 标识（`key-<前 8 位哈希>`）。
 - **Rationale**：调用方传入的用户 ID 是不可信输入（spec 澄清 Q4 只信任其"身份声明"，不信任其字符内容），直接拼路径会导致目录穿越。

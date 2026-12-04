@@ -12,8 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Loads the prompt inputs that live in the workspace: the identity, the bootstrap files and (from
- * US-4) Skills. Re-reads them on every turn, so edits take effect immediately. Files are prompt
+ * Loads the prompt inputs that live in the workspace: the identity, the bootstrap files and the
+ * profile's Skills. Re-reads them on every turn, so edits take effect immediately. Files are prompt
  * input only, never tools.
  */
 public final class ContextLoader {
@@ -25,9 +25,11 @@ public final class ContextLoader {
     private static final Logger LOG = LoggerFactory.getLogger(ContextLoader.class);
 
     private final Path workspace;
+    private final SkillLoader skills;
 
     public ContextLoader(Path workspace) {
         this.workspace = workspace.toAbsolutePath().normalize();
+        this.skills = new SkillLoader(this.workspace);
     }
 
     public BootstrapContext load(Profile profile) {
@@ -54,8 +56,7 @@ public final class ContextLoader {
             }
             read(name).ifPresent(text -> sections.add(new BootstrapContext.Section(name, text)));
         }
-        // Skills are loaded here from US-4 on; the slot stays empty until then.
-        return new BootstrapContext(identity, sections, List.of());
+        return new BootstrapContext(identity, sections, skills.load(profile.skills()));
     }
 
     private static String identityFile(Profile profile) {

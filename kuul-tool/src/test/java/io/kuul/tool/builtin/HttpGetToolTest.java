@@ -15,6 +15,7 @@ import io.kuul.core.model.ToolResult;
 import io.kuul.core.model.ToolSpec;
 import io.kuul.tool.BuiltinToolAdapter;
 import io.kuul.tool.ToolRegistryImpl;
+import io.kuul.tool.sandbox.SandboxCheckerImpl;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,9 @@ class HttpGetToolTest {
 
     private PipelineFixture fixture(SandboxPolicy global) {
         ToolRegistryImpl registry = new ToolRegistryImpl();
-        registry.registerAll(BuiltinToolAdapter.from(new HttpTools(global)));
+        registry.registerAll(
+                BuiltinToolAdapter.from(
+                        new HttpTools(global, new SandboxCheckerImpl(global, base))));
         return new PipelineFixture(registry, global, base);
     }
 
@@ -48,7 +51,9 @@ class HttpGetToolTest {
     @Test
     void httpGetIsALowRiskBuiltinTool() {
         ToolRegistryImpl registry = new ToolRegistryImpl();
-        registry.registerAll(BuiltinToolAdapter.from(new HttpTools(GLOBAL)));
+        registry.registerAll(
+                BuiltinToolAdapter.from(
+                        new HttpTools(GLOBAL, new SandboxCheckerImpl(GLOBAL, base))));
 
         ToolSpec spec = registry.find("http_get").orElseThrow().spec();
         assertThat(spec.risk()).isEqualTo(ToolSpec.Risk.LOW);
@@ -151,7 +156,7 @@ class HttpGetToolTest {
     }
 
     @Test
-    void redirectsAreNotFollowed() {
+    void redirectToANonWhitelistedHostIsDenied() {
         weather.stubFor(
                 get(urlEqualTo("/moved"))
                         .willReturn(
@@ -166,8 +171,8 @@ class HttpGetToolTest {
                                 "http_get",
                                 "{\"url\":\"" + url("/moved") + "\"}");
 
-        assertThat(r.status()).isEqualTo(ToolResult.Status.ERROR);
-        assertThat(r.error()).contains("302").contains("not followed");
+        assertThat(r.status()).isEqualTo(ToolResult.Status.DENIED);
+        assertThat(r.error()).contains("evil.example");
     }
 
     @Test

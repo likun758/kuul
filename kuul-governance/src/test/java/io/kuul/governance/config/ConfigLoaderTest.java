@@ -185,4 +185,21 @@ class ConfigLoaderTest {
                 .isInstanceOf(ConfigException.class)
                 .hasMessageContaining("absent.yaml");
     }
+
+    @Test
+    void anAllowedRootContainingTheWorkspaceIsRejected() throws Exception {
+        String base =
+                "providers:\n  l: { type: openai-compatible, base_url: http://x, model: m }\n";
+        for (String root : new String[] {".", "..", workspace.toString()}) {
+            Path file = write(base + "sandbox:\n  file: { allowed_paths: [\"" + root + "\"] }\n");
+            assertThatThrownBy(() -> loader(Map.of()).load(file))
+                    .as(root)
+                    .isInstanceOf(ConfigException.class)
+                    .hasMessageContaining("/sandbox/file/allowed_paths/0")
+                    .hasMessageContaining(".kuul");
+        }
+        Path ok = write(base + "sandbox:\n  file: { allowed_paths: [./workspace] }\n");
+        assertThat(loader(Map.of()).load(ok).sandbox().file().allowedPaths())
+                .containsExactly("./workspace");
+    }
 }

@@ -31,21 +31,26 @@ public final class BuiltinToolAdapter {
 
     private BuiltinToolAdapter() {}
 
-    /** One tool per public {@code @Tool} method of {@code bean}, sorted by name. */
+    /** One built-in tool per public {@code @Tool} method of {@code bean}, sorted by name. */
     public static List<KuulTool> from(Object bean) {
+        return from(bean, ToolSpec.Source.BUILTIN);
+    }
+
+    /** One tool per public {@code @Tool} method of {@code bean}, with the given source. */
+    public static List<KuulTool> from(Object bean, ToolSpec.Source source) {
         List<KuulTool> tools = new ArrayList<>();
         for (Method m : bean.getClass().getMethods()) {
             Tool annotation = m.getAnnotation(Tool.class);
             if (annotation == null || Modifier.isStatic(m.getModifiers())) {
                 continue;
             }
-            tools.add(new MethodTool(bean, m, spec(m, annotation)));
+            tools.add(new MethodTool(bean, m, spec(m, annotation, source)));
         }
         tools.sort(Comparator.comparing(t -> t.spec().name()));
         return tools;
     }
 
-    private static ToolSpec spec(Method m, Tool annotation) {
+    private static ToolSpec spec(Method m, Tool annotation, ToolSpec.Source source) {
         String name = annotation.name().isBlank() ? m.getName() : annotation.name();
         String description =
                 annotation.description().isBlank() ? m.getName() : annotation.description();
@@ -55,7 +60,7 @@ public final class BuiltinToolAdapter {
                 description,
                 schema(m),
                 risk == null ? ToolSpec.Risk.LOW : risk.value(),
-                ToolSpec.Source.BUILTIN);
+                source);
     }
 
     /** Spring AI's generated schema, without the {@link ToolContext} parameters. */
