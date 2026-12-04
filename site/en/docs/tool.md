@@ -18,12 +18,12 @@ ToolResult { ok, content, error, retryable }
 |---|---|---|
 | `read_file` / `list_dir` | Path allowlist | LOW |
 | `write_file` | Path allowlist, file size limit | **HIGH** |
-| `shell` | Command allowlist, timeout, output limit | **HIGH** |
+| `shell` | Command (or subcommand) allowlist, runs inside an allowed directory, argument path guard, timeout, output limit | **HIGH** |
 | `http_get` | Domain allowlist | LOW |
 | `http_post` | Domain allowlist | **HIGH** |
 | `save_memory` / `recall_memory` | — | LOW |
 
-High-risk tools must be listed one by one in the Profile; they can't be granted by wildcard.
+High-risk tools must be listed one by one in the Profile; they can't be granted by wildcard. MCP tools count as high risk by default: only those the server marks read-only (`readOnlyHint`) or that `mcp_servers.yaml` sets to `LOW` can be granted with `<server>.*`.
 
 ## Three ways to extend
 
@@ -83,7 +83,7 @@ Allowlists live in the `sandbox` section of `kuul.yaml` as a global ceiling; a P
 | Type | Checks |
 |---|---|
 | Files | Normalize the path, resolve symlinks with `toRealPath`, and require the result to stay inside an allowed root — no escaping via `../` or symlinks; per-file size limit |
-| Shell | **No `bash -c`**: run via `ProcessBuilder` with an argument array; the first argument must be on the command allowlist; reject metacharacters such as `;` `\|` `&` `$(` and redirects; timeout and a 64 KB output limit |
+| Shell | **No `bash -c`**: run via `ProcessBuilder` with an argument array; it must start with an allowlist entry (an entry may name a subcommand such as `git status`); commands run inside an allowed directory, and arguments with `..` or a leading `~` are rejected, and arguments with `/` must point inside the allowed directories; reject metacharacters such as `;` `\|` `&` `$(` and redirects; timeout and a 64 KB output limit |
 | HTTP | http / https only; hostnames matched against a wildcard allowlist; **redirects followed manually** and re-checked at every hop; response size limit |
 
 ::: warning An application-level allowlist is not real isolation

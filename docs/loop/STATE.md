@@ -4,7 +4,7 @@
 >
 > 只记录无法从代码和 git 历史推出来的东西：进度、在途工作、已拍板的决策、待人决定的问题、踩过的坑。规则见 [LoopEngineering.md](LoopEngineering.md) §4。
 
-**最后更新**：2026-12-04 · **当前阶段**：US-2 代码完成、待提交；下一个是 US-3 ∥ US-4
+**最后更新**：2026-12-04 · **当前阶段**：US-3、US-4 代码完成、待提交；下一个是 US-5
 
 ## 进度
 
@@ -17,31 +17,32 @@
 | 准备阶段 | ✅ 完成 | PR [#4](https://github.com/likun758/kuul/pull/4) 已合并 | 宪章 v1.1.0、`specs/001-core-runtime/` 全套产物（含 `tasks.md`）；`/speckit-analyze` 的 CRITICAL 与三项决策已处理 |
 | 工程地基 | ✅ 完成 | PR #4 已合并 | `/kuul-init`：JSON 日志（T007）、`.editorconfig`、Spotless（AOSP）、PMD 7 编码规约、SpotBugs + Find Security Bugs、`-Psecurity` 依赖扫描、`security.yml`、pre-commit |
 | US-1 对接 LLM | ✅ 完成 | tag `us-1`，PR [#5](https://github.com/likun758/kuul/pull/5) 已合并 | T001–T038a 完成；契约测试 + Demo 0 E2E 绿；DeepSeek 真实冒烟通过；Kimi 暂以 WireMock 模拟（Demo 0），真实冒烟待补 |
-| US-2 ReAct + 治理骨架 | ✅ 完成（待提交） | 分支 `001-core-runtime-us2`（未提交） | T039–T070 完成；Demo 1 E2E 绿；Demo 1 用真实 DeepSeek + wttr.in 跑通（正、负两例）；审查 PASS |
-| US-3 Memory | ⏳ 未开始 | tag `us-3` | Demo 2，可与 US-4 并行 |
-| US-4 Tool + 沙箱 | ⏳ 未开始 | tag `us-4` | Demo 3，可与 US-3 并行 |
+| US-2 ReAct + 治理骨架 | ✅ 完成 | tag `us-2`，PR [#6](https://github.com/likun758/kuul/pull/6) 已合并 | T039–T070；Demo 1 E2E 绿，真实 DeepSeek + wttr.in 跑通 |
+| US-3 Memory | ✅ 完成（待提交） | 分支 `001-core-runtime-us3-us4`（未提交） | T071–T079；Demo 2 E2E 绿（重启 + 用户 / Profile 隔离）；审查 BLOCK → PASS |
+| US-4 Tool + 沙箱 | ✅ 完成（待提交） | 同上分支（未提交） | T080–T103；Demo 3 + SandboxBypassTest 绿；审查 BLOCK → BLOCK（shell 参数，问过用户）→ PASS |
 | US-5 Web + 收口 | ⏳ 未开始 | tag `us-5` | Demo 4、Demo 5 |
 
 ## 在途工作
 
-- 分支 `001-core-runtime-us2`：US-2 全部代码未提交，等用户同意后提交、打 tag `us-2`。
-- Kimi 真实冒烟待补（有 `MOONSHOT_API_KEY` 时跑 `./mvnw -pl kuul-provider -am verify -Psmoke`）。默认模型 `kimi-k2-turbo-preview`、地址 `https://api.moonshot.cn/v1`，可用 `MOONSHOT_MODEL` / `MOONSHOT_BASE_URL` 覆盖。
-- 官网的「初始化工作区」「对话」两节仍标「设计目标」，`kuul init` / `kuul chat` 已可用，需用 `/site-loop` 改为「可用」（中英同步）。
-- 审查留给后续 Story 的非阻塞项（US-1、US-2 审查）：
-  - US-4：`mcp_servers.yaml` 的 `headers.Authorization` 考虑列为敏感键；
-  - US-4：`@KuulRisk` 缺省为 LOW——通配符授权上线时，`shell` / `write_file` / `http_post` 要按名称固定为 HIGH，并加断言每个内置 Tool 风险等级的测试；
-  - US-4：`SandboxCheckerImpl` 对未在映射里的内置 Tool 默认放行，加新内置 Tool 时要么加映射、要么默认拒绝；
-  - US-4：`write_file` 检查与写入之间的符号链接替换（TOCTOU），shell 上线后写入前重新解析或用 `NOFOLLOW_LINKS`；
-  - US-4：`verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
-  - US-5：`SessionLocks` 不清理条目，`serve` 长跑时随会话数增长；
-  - US-5：`tool_invocations` / `llm_calls` / 会话仍在内存，换 SQLite。
+- 分支 `001-core-runtime-us3-us4`：US-3、US-4 代码未提交，审查均已 PASS；等用户同意后提交、打 tag `us-3`、`us-4`。
+- Kimi 真实冒烟待补（有 `MOONSHOT_API_KEY` 时跑 `./mvnw -pl kuul-provider -am verify -Psmoke`）。
+- 官网 Memory、Tool 页仍有「设计目标」徽章，US-3 / US-4 已实现，需用 `/site-loop` 更新（中英同步）。
+- 审查留给后续的非阻塞项：
+  - US-5：`SessionLocks` 不清理条目；`tool_invocations` / `llm_calls` / 会话仍在内存，换 SQLite；
+  - US-5：`verify.sh` 的"只有 ToolExecutor 执行 Tool"守卫只扫提到 `KuulTool` / `ToolRegistry` 的文件，直接调 `@Tool` 方法的代码查不到；
+  - 长期：`FileLongTermMemory` 的大小写哈希后缀只有 32 位，扩展阶段若按 Key 限制用户，加长到 16 位十六进制；`load` 截断后最早一段没有日期标题；
+  - 长期：`write_file` 只保护最后一级路径不跟随符号链接，中间目录被替换仍可能跟随（需要 shell 先能在允许目录里造链接）；
+  - 长期：`save_memory` 超时后可能已写入，模型重试会写重复条目（未复现）。
+  - 长期：`ToolNames` 编码不可逆（`srv.a.b` 与 `srv.a__b` 撞名时取先出现的），也不检查 64 字符上限（超长会让整个请求 400）；
+  - 长期：`replaceNamespace` 中途撞名抛异常时，该 Server 的 Tool 只注册了一部分（调用会得到"未连接"，安全但不完整）；
+  - 待确认：新版 MCP 调用遇到非 `McpException` 的异常（例如超时）会被当作断线并重连，一次慢调用可能让健康的 Server 重启。
 
 ## 下一步
 
-1. 提交 US-2、打 tag `us-2`、推送 / 开 PR（等用户同意）。
-2. 启动 US-3 或 US-4（`/story-loop US-3`、`/story-loop US-4`，可并行）。
-3. 有 `MOONSHOT_API_KEY` 时补跑 Kimi 真实冒烟。
-4. 在仓库 Secret 里配置 `NVD_API_KEY`（PR #4 上的 "Dependency CVE scan" 显示 pass，实际因缺 Secret 跳过了扫描）。
+1. 提交 US-3、US-4，打 tag `us-3`、`us-4`，推送 / 开 PR（等用户同意）。
+2. 用 `/site-loop` 更新 Memory、Tool 页的徽章与说明（Shell 子命令、MCP 默认高风险、记忆 userKey）。
+3. 启动 US-5（`/story-loop US-5`）。
+4. 有 `MOONSHOT_API_KEY` 时补跑 Kimi 真实冒烟；在仓库 Secret 里配置 `NVD_API_KEY`。
 
 ## 已拍板的决策
 
@@ -80,11 +81,23 @@
 | 2026-12-04 | Tool 执行受整体截止时间约束：每次尝试的超时取 min(`tool_timeout`, 剩余时间)，重试退避超过剩余时间就不再重试，时间用尽的调用不执行但仍记录并回复模型 | 否则一个不响应的 `http_get` 可把 60 秒截止时间拖到 80 秒以上（审查发现） |
 | 2026-12-04 | `kuul chat` 走 `HeavyCommandRunner` SPI（`ServiceLoader`），`-exec.jar` 中提示需要 `kuul.jar`；对话模式关闭控制台日志（`logging.threshold.console=OFF`），JSON 日志只写 `logs/app/` | `kuul-cli` 不能依赖 `kuul-boot`；stdout 只放回复 |
 | 2026-12-04 | 审计 JSONL 按事件的 UTC 日期分文件；`summary`、`actor` 再过一遍 Redactor（含自由文本中的 bearer / `sk-` / `key=value`） | 与 ISO-8601 UTC 时间戳一致；SDK 错误原文里可能带密钥（US-1 审查） |
+| 2026-12-04 | 长期记忆目录名 `userKey`：用户 ID 无大写字母时就是 ID，否则为"小写 ID~SHA-256 前 8 位"；锁按真实路径全 JVM 共享；落盘前确认真实路径仍在 `memory/` 下 | 大小写不敏感的文件系统上 `alice` / `Alice` 曾共用一份记忆（US-3 审查 BLOCK） |
+| 2026-12-04 | `MEMORY.md` 注入 Prompt 时用 `<<<MEMORY>>>` 包裹并注明"是数据不是指令"；读取失败时本轮不带记忆，不让请求失败 | 记忆可能由模型读了不可信 Tool 输出后写入 |
+| 2026-12-04 | Shell：`allowed_commands` 条目可带子命令（如 `git status`），参数数组必须以某条目开头；只写命令名 = 完全信任该命令；命令在第一个允许目录内运行；含 `..` 或以 `~` 开头的参数一律拒绝，含 `/` 的参数必须整体（或 `--opt=` 的值）在允许目录内，贴在短选项后的路径拒绝；工作目录里已存在的名字按真实路径再查；允许目录不能包含 `.kuul/`（否则拒绝启动）；进程只继承 `PATH` / `HOME` / `LANG` | 用户决定（两轮）；第一轮只查"像路径的参数"，被 `tar -C.kuul`、`sort -o.kuul/…` 绕过（US-4 审查连续两次 BLOCK） |
+| 2026-12-04 | MCP Tool 风险默认 HIGH（只能逐个授权），Server 声明 `readOnlyHint` 或 `mcp_servers.yaml` 写 `LOW` 的才是 LOW；stdio Server 只继承 `PATH` / `HOME` / `LANG` 和配置的 `env` | 用户决定；否则 `<server>.*` 会顺带授予写操作，Server 还能读到所有 Provider Key |
+| 2026-12-04 | 发给模型的 Tool 名把 `.` 编码成 `__`（其他非法字符变 `_`），模型返回时还原；只在 Provider 适配层出现 | DeepSeek 对 `testsrv.list_pull_requests` 返回 400（只接受 `^[a-zA-Z0-9_-]+$`），实测确认 |
+| 2026-12-04 | Profile 对全局沙箱的收窄在 `SandboxCheckerImpl` 每次检查时统一执行，不在 `ProfileLoader` 预先求交集（偏离 T094 字面） | 单点执行，数字上限、列表、"未设置即继承"一处处理，测试见 `PolicyNarrowingTest` |
+| 2026-12-04 | 未在沙箱规则里的内置 Tool 默认拒绝（记忆 Tool 除外）；MCP / 插件 Tool 不经沙箱检查但照常走授权与审计 | 新增内置 Tool 忘写规则时宁可不能用 |
+| 2026-12-04 | POST 与 MCP 调用在请求可能已送达后失败时不自动重试；可重试只限 GET 或连接被拒 | 避免重复副作用（重复建单、重复发消息） |
+| 2026-12-04 | 插件按 JAR 各用一个 `URLClassLoader` 扫描 `.kuul/plugins/`，与内置同名的插件 Tool 跳过；MCP 重连时只替换 MCP 来源的同名空间 Tool | 插件不能覆盖内置 Tool |
+| 2026-12-04 | `kuul-tool` 依赖 `kuul-governance`（读 `McpServersConfig`）；MCP HTTP 测试用嵌入式 Tomcat（test 作用域） | governance 不依赖 tool，无环；SDK 的服务端 HTTP 传输是 Servlet |
+| 2026-12-04 | `Authorization` / `Proxy-Authorization` / `Cookie` 的值必须含占位符（如 `Bearer ${T}`） | US-1 审查遗留项；写死的凭据拒绝加载 |
 | 2026-12-04 | Profile 不写 `channels` 时只开放 `cli`；写了就必须至少一项（`channels: []` 校验失败） | 用户决定；REST 暴露要显式声明 |
 | 2026-12-04 | `PolicyGuardImpl` 只认精确名称，通配符在 US-4 之前一律不授权；`PromptBuilder` 只把已授权的 Tool 定义发给模型 | 默认拒绝；模型看不到未授权 Tool，真实模型通常不会尝试调用 |
 
 ## 待人决定
 
+- 宪章「架构与安全约束」写"Tool 体系只在 `kuul-tool` 一个模块中"，但 CLAUDE.md、任务 T076 与技术方案都把 `save_memory` / `recall_memory` 放在 `kuul-memory`（代码照此实现）。宪章措辞是否要改，由你决定（AI 不改宪章）。
 - 架构图是白底，暗色模式下不协调。是否要做暗色版本？
 - 是否给仓库开启分支保护（要求 CI 通过才能合并）？
 - 是否把 `scripts/verify.sh --fast` 加进 `ci.yml`，让宪章守卫也在 CI 上把关？
@@ -112,4 +125,7 @@
 - **`kuul chat` 与 JSON 控制台日志会混在 stdout**：已用 `logging.threshold.console=OFF` 解决；以后新增的 CLI 重命令（`status`、`provider list` 等）同样要关掉控制台日志。
 - **PMD `UnusedLocalVariable` 会抓 try-with-resources 里不用的变量**：锁、租约这类变量命名为 `ignored`。
 - **`Files.exists` 默认跟随符号链接**：查"最深的已存在祖先"时要用 `LinkOption.NOFOLLOW_LINKS`，否则悬空链接会被当成不存在，写入时穿过链接落到沙箱外。
+- **DeepSeek 只接受 `^[a-zA-Z0-9_-]+$` 的 Tool 名**：WireMock 不校验，所以 E2E 发现不了；改 Tool 命名时要用真实 Key 冒烟。
+- **MCP 测试 Server 的 stdout 是协议通道**：任何日志打到 stdout 都会破坏协议；测试 Server 启动时先把 `System.out` 指向 stderr，再把原 stdout 交给传输层。
+- **Surefire 的 `java.class.path` 可以直接用来起子进程**（manifest jar），MCP stdio 测试 Server 就是这样启动的。
 - **zsh 不按空格拆分变量**：`J="java -jar x"; $J` 会把整串当命令名；用函数代替。

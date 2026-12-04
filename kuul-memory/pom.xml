@@ -18,5 +18,11 @@
             <groupId>io.kuul</groupId>
             <artifactId>kuul-core</artifactId>
         </dependency>
+        <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

@@ -70,7 +70,7 @@ public final class OpenAiCompatibleProvider implements ProviderService {
         String answeredBy = response.getMetadata().getModel();
         List<ToolCall> toolCalls;
         try {
-            toolCalls = SpringAiMessageMapper.toolCalls(output);
+            toolCalls = SpringAiMessageMapper.toolCalls(output, decoder(request));
         } catch (RuntimeException e) {
             throw new ProviderException(config.name(), "malformed tool call: " + describe(e), e);
         }
@@ -80,6 +80,16 @@ public final class OpenAiCompatibleProvider implements ProviderService {
                 usage(response.getMetadata().getUsage()),
                 answeredBy == null || answeredBy.isBlank() ? config.model() : answeredBy,
                 latencyMs);
+    }
+
+    /** Every kuul tool name in the request (offered tools and earlier calls), by wire name. */
+    private static java.util.Map<String, String> decoder(ProviderRequest request) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        request.tools().forEach(t -> names.add(t.name()));
+        for (io.kuul.core.model.Message m : request.messages()) {
+            m.toolCalls().forEach(c -> names.add(c.name()));
+        }
+        return ToolNames.decoder(names);
     }
 
     private OpenAiChatOptions options(ProviderRequest request) {

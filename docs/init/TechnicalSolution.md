@@ -196,13 +196,14 @@ providers:
 | 子模块 | 实现 |
 |---|---|
 | 会话记忆 | 委托给 `SessionStore`（SQLite） |
-| `LongTermMemory` | 操作 `.kuul/memory/<profile>/<user>/MEMORY.md`（按 Profile + 用户隔离，见下文），提供四个方法：`append`（自动加日期标题，加文件锁）、`load`（超过 4000 字时只保留最近的内容）、`recall(query, mode)`（核心阶段只支持 `keyword` 模式，接口已为 `semantic` 预留）、`truncateIfNeeded` |
+| `LongTermMemory` | 操作 `.kuul/memory/<profile>/<userKey>/MEMORY.md`（按 Profile + 用户隔离，见下文；`userKey` 在大小写不敏感的文件系统上也不冲突，含大写字母的 ID 会加哈希后缀），提供四个方法：`append`（自动加日期标题，加文件锁）、`load`（超过 4000 字时只保留最近的内容）、`recall(query, mode)`（核心阶段只支持 `keyword` 模式，接口已为 `semantic` 预留）、`truncateIfNeeded` |
 | `MemoryTools` | 把 `save_memory` / `recall_memory` 作为内置 Tool 注册，和其他 Tool 一样走同一条管线 |
 
 - **按 Profile + 用户隔离**：每个 (Profile, 用户) 组合一份 `MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。
   - 用户与 Session 一致：CLI 取操作系统用户；REST 取调用方传入的 `userId`，未传时取 API Key 标识。
   - 用户 ID 会拼进路径，因此只允许 `[A-Za-z0-9._@-]`、长度 1–64，且不能是 `.` 或 `..`，不合法时直接拒绝（REST 返回 400），不做转义；拼接后的路径同样校验必须落在 `.kuul/memory/` 内。
   - 隔离防的是用户之间、Agent 之间的串扰，不防恶意集成方：持有有效 API Key 的系统被视为受信方，可以代表任意 `userId` 调用。
+- **注入时当作数据**：`MEMORY.md` 用固定标记包裹后放进 system prompt，并注明是关于用户的备忘、不是指令。记忆可能是模型读了不可信的 Tool 输出后写入的，不能让它获得系统指令的权威。
 - **不缓存**：每轮都重新读 `MEMORY.md`。这样 `save_memory` 写入后，下一轮马上可见。文件只有几 KB，读一次约 1–2 毫秒。扩展阶段再加内存缓存，并监听文件变更使缓存失效。
 - **文件格式**：Markdown 列表，每条记忆带日期标题，不强制结构，由 LLM 自己理解。
 - **`USER.md` 与 `MEMORY.md` 的区别**：
@@ -231,7 +232,7 @@ ToolResult { ok, content, error, retryable }
 |---|---|---|
 | 内置 Tool | `kuul-tool` 模块里的 `@Tool` 方法 | 包括 `read_file` / `write_file` / `list_dir`、`shell`、`http_get` / `http_post`、`save_memory` / `recall_memory`。其中 `shell`、`write_file`、`http_post` 标记为高风险（HIGH） |
 | `@Tool` Bean（重代码） | 业务方把 JAR 放进 `.kuul/plugins/`，通过 Spring Boot `PropertiesLauncher` 的 `loader.path` 加载，再扫描注册 | 进程内直接调用，性能最好，可以复用企业现有的 Java 服务 |
-| MCP Tool（轻代码 / 零代码） | `McpClientService` 读取 `mcp_servers.yaml`，连接每个 Server，调用 `tools/list`，把每个工具包装成 `KuulTool` | 工具名带命名空间：`<server>.<tool>`，避免重名 |
+| MCP Tool（轻代码 / 零代码） | `McpClientService` 读取 `mcp_servers.yaml`，连接每个 Server，调用 `tools/list`，把每个工具包装成 `KuulTool` | 工具名带命名空间：`<server>.<tool>`，避免重名。风险默认 HIGH（只能逐个授权），Server 声明 `readOnlyHint` 或配置里写 `LOW` 的才是 LOW。stdio Server 进程只继承 `PATH`、`HOME`、`LANG` 和配置的 `env` |
 
 `mcp_servers.yaml` 示例：
 
@@ -263,7 +264,7 @@ crm:
 | 类型 | 校验 |
 |---|---|
 | 文件 | 先标准化路径，再用 `toRealPath` 解析符号链接，结果必须落在允许的根目录内，防止 `../` 和符号链接逃逸；单个文件有大小上限。相对路径（Tool 参数和 `allowed_paths`）都以工作区 `.kuul/` 的上一级目录为基准 |
-| Shell | **不经过 `bash -c`**，用 `ProcessBuilder` 按参数数组直接执行；第一个参数必须在命令白名单内；拒绝 `; \| & $( ` 和重定向等元字符；有超时，输出上限 64KB |
+| Shell | **不经过 `bash -c`**，用 `ProcessBuilder` 按参数数组直接执行；参数数组必须以白名单中某个条目开头（条目可带子命令，如 `git status`；只写命令名即完全信任该命令）；命令在第一个允许目录里运行，含 `..` 或以 `~` 开头的参数一律拒绝，含 `/` 的参数必须是允许目录内的路径（贴在短选项后的一律拒绝）；允许目录不能包含 `.kuul/`；拒绝 `; \| & $( ` 和重定向等元字符；进程只继承 `PATH`、`HOME`、`LANG`；有超时，输出上限 64KB |
 | HTTP | 只允许 http / https；主机名按通配符匹配白名单；**手动跟随重定向**，每一跳由 HTTP Tool 调 `SandboxChecker.checkRedirect` 重新校验（白名单逻辑不写在 Tool 里）；响应体有大小上限 |
 
 ---

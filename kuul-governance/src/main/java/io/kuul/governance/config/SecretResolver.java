@@ -30,6 +30,11 @@ public final class SecretResolver {
 
     private static final Pattern SENSITIVE_KEY =
             Pattern.compile("(?i).*(api[_-]?key|token|secret|password).*");
+
+    /** Credential headers: the value may wrap a placeholder ("Bearer ${T}") but must have one. */
+    private static final Pattern CREDENTIAL_HEADER =
+            Pattern.compile("(?i)(proxy-)?authorization|cookie");
+
     private static final Pattern PLACEHOLDER =
             Pattern.compile("\\$\\{(?:file:([^}]+)|([A-Za-z_][A-Za-z0-9_]*))}");
 
@@ -79,6 +84,10 @@ public final class SecretResolver {
     private String resolveString(String value, String pointer, String key, String fileName) {
         boolean sensitive = key != null && SENSITIVE_KEY.matcher(key).matches();
         if (sensitive && !PLACEHOLDER.matcher(value.strip()).matches()) {
+            throw plaintext(fileName, pointer);
+        }
+        boolean credential = key != null && CREDENTIAL_HEADER.matcher(key).matches();
+        if (credential && !PLACEHOLDER.matcher(value).find()) {
             throw plaintext(fileName, pointer);
         }
         Matcher m = PLACEHOLDER.matcher(value);

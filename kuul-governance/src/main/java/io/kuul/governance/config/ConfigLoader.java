@@ -59,7 +59,9 @@ public final class ConfigLoader {
         JsonSchemas.validate(schema, raw, name);
         Path baseDir = file.toAbsolutePath().getParent();
         JsonNode resolved = new SecretResolver(env, baseDir).resolve(raw, name);
-        return map(resolved, name);
+        KuulConfig config = map(resolved, name);
+        requireWorkspaceOutsideAllowedRoots(config.sandbox(), baseDir, name);
+        return config;
     }
 
     private static KuulConfig map(JsonNode root, String name) {
@@ -99,6 +101,42 @@ public final class ConfigLoader {
                 new KuulConfig.Agent(
                         duration(agent.path("deadline"), name, "/agent/deadline"),
                         duration(agent.path("tool_timeout"), name, "/agent/tool_timeout")));
+    }
+
+    /**
+     * No {@code allowed_paths} root may contain the workspace: config, profiles, Skills, plugins
+     * and the audit log live there, and shell commands run inside the first root.
+     */
+    private static void requireWorkspaceOutsideAllowedRoots(
+            SandboxPolicy sandbox, Path workspace, String name) {
+        if (sandbox.file() == null || sandbox.file().allowedPaths() == null || workspace == null) {
+            return;
+        }
+        Path ws = real(workspace);
+        Path parent = workspace.getParent();
+        Path project = parent == null ? workspace : parent;
+        List<String> roots = sandbox.file().allowedPaths();
+        for (int i = 0; i < roots.size(); i++) {
+            Path root = real(project.resolve(roots.get(i)).normalize());
+            if (ws.startsWith(root)) {
+                throw new ConfigException(
+                        name,
+                        "/sandbox/file/allowed_paths/" + i,
+                        "'"
+                                + roots.get(i)
+                                + "' contains the kuul workspace (.kuul/); allow a subdirectory"
+                                + " such as ./workspace instead");
+            }
+        }
+    }
+
+    private static Path real(Path p) {
+        Path abs = p.toAbsolutePath().normalize();
+        try {
+            return Files.exists(abs) ? abs.toRealPath() : abs;
+        } catch (java.io.IOException e) {
+            return abs;
+        }
     }
 
     /** Maps a {@code sandbox} / {@code policy} node; absent sections stay {@code null}. */

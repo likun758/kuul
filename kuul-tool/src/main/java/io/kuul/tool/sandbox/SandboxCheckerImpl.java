@@ -9,10 +9,15 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -22,6 +27,12 @@ import tools.jackson.databind.JsonNode;
  * global section allows nothing. Shell rules and full hardening come in US-4.
  */
 public final class SandboxCheckerImpl implements SandboxChecker {
+
+    /** Built-in tools that touch nothing the sandbox governs (memory is scoped by the engine). */
+    static final Set<String> NO_SANDBOX_NEEDED = Set.of("save_memory", "recall_memory");
+
+    /** Characters a shell would interpret; refused anywhere in a command or argument. */
+    private static final Pattern SHELL_META = Pattern.compile("[;|&$`<>\r\n]");
 
     /** Default {@code max_file_bytes} when neither kuul.yaml nor the profile sets one. */
     public static final long DEFAULT_MAX_FILE_BYTES = 1024 * 1024;
@@ -54,9 +65,17 @@ public final class SandboxCheckerImpl implements SandboxChecker {
         }
         return switch (tool.name()) {
             case "http_get", "http_post" -> checkUrl(profile, input.path("url").asString(""));
-            case "read_file", "list_dir" -> checkPath(profile, input.path("path").asString(""));
+            case "read_file" -> checkRead(profile, input.path("path").asString(""));
+            case "list_dir" -> checkPath(profile, input.path("path").asString(""));
             case "write_file" -> checkWrite(profile, input);
-            default -> SandboxDecision.allow();
+            case "shell" -> checkShell(profile, input);
+            default ->
+                    NO_SANDBOX_NEEDED.contains(tool.name())
+                            ? SandboxDecision.allow()
+                            : SandboxDecision.deny(
+                                    "built-in tool '"
+                                            + tool.name()
+                                            + "' has no sandbox rule; it cannot run");
         };
     }
 
@@ -121,6 +140,173 @@ public final class SandboxCheckerImpl implements SandboxChecker {
             }
         }
         return false;
+    }
+
+    /**
+     * Shell: no metacharacters, a command name (not a path), an argument list that starts with an
+     * allowed entry ({@code ls}, or with a fixed subcommand like {@code git status}), in both the
+     * global list and the profile's, and every path-like argument inside the file sandbox.
+     */
+    private SandboxDecision checkShell(Profile profile, JsonNode input) {
+        String command = input.path("command").asString("");
+        if (command.isBlank()) {
+            return SandboxDecision.deny("missing command");
+        }
+        List<String> allowed = global.shell() == null ? null : global.shell().allowedCommands();
+        if (allowed == null || allowed.isEmpty()) {
+            return SandboxDecision.deny(
+                    "shell is not enabled: kuul.yaml sandbox.shell.allowed_commands is empty");
+        }
+        List<String> argv = new ArrayList<>();
+        argv.add(command);
+        for (JsonNode a : input.path("args").values()) {
+            argv.add(a.asString(""));
+        }
+        for (String part : argv) {
+            if (SHELL_META.matcher(part).find()) {
+                return SandboxDecision.deny(
+                        "shell metacharacters are not allowed (; | & $ ` < > or a line break): "
+                                + part.strip());
+            }
+        }
+        if (command.contains("/") || command.contains("\\")) {
+            return SandboxDecision.deny("give the command name, not a path: " + command);
+        }
+        if (!startsWithEntry(argv, allowed)) {
+            return SandboxDecision.deny(
+                    String.join(" ", argv.subList(0, Math.min(2, argv.size())))
+                            + " is not in kuul.yaml sandbox.shell.allowed_commands");
+        }
+        SandboxPolicy.Shell narrowed = profile.policy().shell();
+        if (narrowed != null
+                && narrowed.allowedCommands() != null
+                && !startsWithEntry(argv, narrowed.allowedCommands())) {
+            return SandboxDecision.deny(
+                    command
+                            + " is not in profile '"
+                            + profile.name()
+                            + "' policy.shell.allowed_commands");
+        }
+        Optional<Path> workDir = SandboxPaths.shellWorkDir(global, profile, base);
+        if (workDir.isEmpty()) {
+            return SandboxDecision.deny(
+                    "shell needs sandbox.file.allowed_paths: commands run inside the first root");
+        }
+        SandboxDecision root = checkPath(profile, workDir.get().toString());
+        if (!root.allowed()) {
+            return SandboxDecision.deny("shell working directory: " + root.reason());
+        }
+        for (String arg : argv.subList(1, argv.size())) {
+            SandboxDecision d = checkShellArgument(profile, workDir.get(), arg);
+            if (!d.allowed()) {
+                return SandboxDecision.deny("argument " + arg + ": " + d.reason());
+            }
+        }
+        return SandboxDecision.allow();
+    }
+
+    /**
+     * An argument with {@code /}, {@code \\}, {@code ..} or a leading {@code ~} must be (as a
+     * whole, or as the value of {@code --opt=value}) a path inside the allowed roots; such text
+     * glued to a short option ({@code -o/etc/x}, {@code -C..}) is refused. Any other argument can
+     * only name something in the working directory; if that exists, its real path is checked too (a
+     * symlink there could point anywhere).
+     */
+    private SandboxDecision checkShellArgument(Profile profile, Path workDir, String arg) {
+        boolean risky =
+                arg.contains("/")
+                        || arg.contains("\\")
+                        || arg.contains("..")
+                        || arg.startsWith("~");
+        if (!risky) {
+            // the whole argument, and the value glued to a short option (-Cdata) or after "=",
+            // may name an entry of the work dir; an existing one is checked by its real path
+            List<String> names = new ArrayList<>();
+            names.add(arg);
+            if (arg.startsWith("-")) {
+                for (int i = 2; i < arg.length(); i++) {
+                    names.add(arg.substring(i));
+                }
+            }
+            int eqAt = arg.indexOf('=');
+            if (eqAt >= 0) {
+                names.add(arg.substring(eqAt + 1));
+            }
+            return checkExistingNames(profile, workDir, names);
+        }
+        if (arg.startsWith("~")) {
+            return SandboxDecision.deny("paths starting with ~ are not allowed");
+        }
+        if (arg.contains("..")) {
+            // the program resolves ".." on disk, through symlinks; never trust it
+            return SandboxDecision.deny(".. is not allowed in shell arguments");
+        }
+        String path = arg;
+        int eq = arg.indexOf('=');
+        if (!arg.startsWith("-") && eq >= 0) {
+            // key=value (dd of=/x): the value is what the program opens
+            path = arg.substring(eq + 1);
+            if (path.isEmpty() || path.startsWith("~")) {
+                return SandboxDecision.deny("not a usable path");
+            }
+        }
+        if (arg.startsWith("-")) {
+            if (eq < 0) {
+                return SandboxDecision.deny(
+                        "a path glued to an option is not allowed; use --option=path");
+            }
+            path = arg.substring(eq + 1);
+            if (path.startsWith("-") || path.startsWith("~") || path.isEmpty()) {
+                return SandboxDecision.deny("not a usable path");
+            }
+        }
+        return checkPath(profile, workDir.resolve(path).normalize().toString());
+    }
+
+    /** Names that exist in the work dir must pass the file sandbox by their real path. */
+    private SandboxDecision checkExistingNames(Profile profile, Path workDir, List<String> names) {
+        for (String name : names) {
+            Path named = name.isEmpty() ? null : workDir.resolve(name).normalize();
+            if (named == null || !Files.exists(named, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
+            }
+            SandboxDecision d = checkPath(profile, named.toString());
+            if (!d.allowed()) {
+                return d;
+            }
+        }
+        return SandboxDecision.allow();
+    }
+
+    /** True when {@code argv} begins with every word of one of the entries. */
+    static boolean startsWithEntry(List<String> argv, List<String> entries) {
+        for (String entry : entries) {
+            List<String> words = List.of(entry.strip().split("\\s+"));
+            if (!words.isEmpty()
+                    && argv.size() >= words.size()
+                    && argv.subList(0, words.size()).equals(words)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private SandboxDecision checkRead(Profile profile, String raw) {
+        SandboxDecision path = checkPath(profile, raw);
+        if (!path.allowed()) {
+            return path;
+        }
+        long max = maxFileBytes(profile);
+        try {
+            Path real = SandboxPaths.real(SandboxPaths.resolve(base, raw));
+            if (Files.isRegularFile(real) && Files.size(real) > max) {
+                return SandboxDecision.deny(
+                        "file " + raw + " is larger than max_file_bytes (" + max + ")");
+            }
+        } catch (IOException e) {
+            return SandboxDecision.deny("path " + raw + " cannot be resolved safely");
+        }
+        return SandboxDecision.allow();
     }
 
     private SandboxDecision checkWrite(Profile profile, JsonNode input) {

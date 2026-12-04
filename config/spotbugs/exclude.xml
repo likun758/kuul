@@ -38,4 +38,39 @@
             <Bug pattern="EI_EXPOSE_REP2"/>
         </Or>
     </Match>
+    <!-- The long-term memory store is an injected, intentionally shared collaborator (the memory
+         tools write to the same store this service reads); keeping the reference is the point. -->
+    <Match>
+        <Class name="io.kuul.memory.MemoryServiceImpl"/>
+        <Field name="memory"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- shell is the tool whose job is to run a command. It never uses a shell interpreter
+         (ProcessBuilder gets an argument list, environment reduced to PATH/HOME/LANG). Before it
+         runs, SandboxCheckerImpl has required the argument list to start with an allowed entry
+         (which may pin a subcommand, e.g. "git status"), rejected ; | & $ ` < > and line breaks,
+         rejected paths as command names, and run the command inside the first allowed root (which
+         may not contain .kuul/): arguments with .. or a leading ~ are refused, arguments with /
+         must lie inside the allowed roots (never glued to a short option), and existing names are
+         checked by real path. SandboxBypassTest covers each case, including git -c alias,
+         cat /etc/passwd, cp into .kuul/, tar -C.., sort -o../.kuul/... and grep -f/etc/passwd. A bare command name in
+         allowed_commands is documented as trusting that command fully. -->
+    <Match>
+        <Class name="io.kuul.tool.builtin.ShellTool"/>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
+    <!-- The tool registry is shared on purpose: MCP tools must appear in the same registry the
+         ToolExecutor reads, so the service keeps a reference to it. -->
+    <Match>
+        <Class name="io.kuul.tool.mcp.McpClientService"/>
+        <Field name="registry"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- MCP stdio servers are started from mcp_servers.yaml, which only the operator writes; the
+         model has no way to set the command or its arguments. The process gets an argument list
+         (no shell) and an environment reduced to PATH/HOME/LANG plus the configured env. -->
+    <Match>
+        <Class name="io.kuul.tool.mcp.ModernMcpConnector"/>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
 </FindBugsFilter>

@@ -63,12 +63,11 @@ class PolicyGuardImplTest {
     }
 
     @Test
-    void wildcardsGrantNothingYet() {
-        // wildcard grants arrive in US-4 and never cover HIGH tools; until then they grant nothing
+    void starGrantsLowToolsButNeverHighOnes() {
         assertThat(
                         guard.check(profile(List.of("*")), tool("http_get", ToolSpec.Risk.LOW))
                                 .allowed())
-                .isFalse();
+                .isTrue();
         assertThat(
                         guard.check(profile(List.of("*")), tool("write_file", ToolSpec.Risk.HIGH))
                                 .allowed())

@@ -14,6 +14,24 @@ public final class SandboxPaths {
 
     private SandboxPaths() {}
 
+    /**
+     * Where shell commands run: the first allowed root (the profile's, when it narrows the file
+     * sandbox, else the global one). Empty when no file sandbox is configured: then no shell.
+     */
+    public static java.util.Optional<Path> shellWorkDir(
+            io.kuul.core.model.SandboxPolicy global,
+            io.kuul.core.model.Profile profile,
+            Path base) {
+        java.util.List<String> roots =
+                profile.policy().file() != null && profile.policy().file().allowedPaths() != null
+                        ? profile.policy().file().allowedPaths()
+                        : global.file() == null ? null : global.file().allowedPaths();
+        if (roots == null || roots.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(resolve(base, roots.get(0)));
+    }
+
     /** The absolute, normalized path a tool argument refers to. */
     public static Path resolve(Path base, String path) {
         return base.toAbsolutePath().resolve(path).normalize();

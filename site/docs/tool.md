@@ -18,12 +18,12 @@ ToolResult { ok, content, error, retryable }
 |---|---|---|
 | `read_file` / `list_dir` | 路径白名单 | LOW |
 | `write_file` | 路径白名单、文件大小上限 | **HIGH** |
-| `shell` | 命令白名单、超时、输出上限 | **HIGH** |
+| `shell` | 命令（可带子命令）白名单、在允许目录内运行、参数路径守卫、超时、输出上限 | **HIGH** |
 | `http_get` | 域名白名单 | LOW |
 | `http_post` | 域名白名单 | **HIGH** |
 | `save_memory` / `recall_memory` | — | LOW |
 
-高风险 Tool 必须在 Profile 中逐个列出，不能用通配符授权。
+高风险 Tool 必须在 Profile 中逐个列出，不能用通配符授权。MCP Tool 默认按高风险处理，Server 声明只读（`readOnlyHint`）或在 `mcp_servers.yaml` 里标为 `LOW` 的才能被 `<server>.*` 授权。
 
 ## 三种扩展方式
 
@@ -83,7 +83,7 @@ Skill 里用到的工具，仍然要在 Profile 中显式授权。
 | 类型 | 校验 |
 |---|---|
 | 文件 | 先标准化路径，再用 `toRealPath` 解析符号链接，结果必须落在允许的根目录内，防止 `../` 和符号链接逃逸；单个文件有大小上限 |
-| Shell | **不经过 `bash -c`**，用 `ProcessBuilder` 按参数数组直接执行；第一个参数必须在命令白名单内；拒绝 `;` `\|` `&` `$(` 和重定向等元字符；有超时，输出上限 64 KB |
+| Shell | **不经过 `bash -c`**，用 `ProcessBuilder` 按参数数组直接执行；参数数组必须以白名单条目开头（条目可带子命令，如 `git status`）；命令在允许目录内运行，含 `..` 或以 `~` 开头的参数一律拒绝，含 `/` 的参数必须指向允许目录内；拒绝 `;` `\|` `&` `$(` 和重定向等元字符；有超时，输出上限 64 KB |
 | HTTP | 只允许 http / https；主机名按通配符匹配白名单；**手动跟随重定向**，每一跳都重新校验；响应体有大小上限 |
 
 ::: warning 应用层白名单不等于真隔离

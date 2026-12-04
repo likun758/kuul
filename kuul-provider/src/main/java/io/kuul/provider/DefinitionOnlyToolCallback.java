@@ -16,7 +16,7 @@ public final class DefinitionOnlyToolCallback implements ToolCallback {
     public DefinitionOnlyToolCallback(ToolSpec spec) {
         this.definition =
                 ToolDefinition.builder()
-                        .name(spec.name())
+                        .name(ToolNames.encode(spec.name()))
                         .description(spec.description())
                         .inputSchema(spec.inputSchema().toString())
                         .build();

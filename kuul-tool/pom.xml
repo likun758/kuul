@@ -19,6 +19,10 @@
             <artifactId>kuul-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-governance</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-model</artifactId>
         </dependency>
@@ -37,9 +41,26 @@
             <artifactId>wiremock-standalone</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- serves the MCP test servers over HTTP in McpClientServiceTest -->
+        <dependency>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build>
         <plugins>
+            <!-- KUUL_TEST_SENTINEL stands in for a secret in kuul's environment: MCP servers and
+                 shell commands must not inherit it -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <KUUL_TEST_SENTINEL>must-not-leak</KUUL_TEST_SENTINEL>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
             <!-- publish src/test fixtures as a test-jar for other modules' tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

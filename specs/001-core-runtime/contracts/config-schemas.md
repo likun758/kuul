@@ -7,6 +7,7 @@
 
 - 值可以是 `${ENV_NAME}`（环境变量）或 `${file:/path/to/secret}`（独立密钥文件，读取后去掉末尾换行）。
 - 敏感键（键名匹配 `(?i)(api[_-]?key|token|secret|password)`）的值**必须**是上述占位符，否则拒绝加载。
+- `Authorization`、`Proxy-Authorization`、`Cookie` 这类请求头的值**必须含有**占位符（如 `Bearer ${CRM_TOKEN}`），写死的凭据拒绝加载。
 - 占位符解析失败 → `ConfigException`，消息包含：文件、字段路径、环境变量名 / 文件路径。
 
 ## `.kuul/kuul.yaml`
@@ -21,10 +22,10 @@ providers:
     # timeout: 60s                   # 可选，单次请求超时；不做隐式重试，每次尝试对应一条 llm_calls 记录
 sandbox:                              # 全局上限，Profile 只能收窄；缺某一段 = 该类操作一律拒绝
   file:
-    allowed_paths: [./workspace]      # 相对路径以 .kuul/ 的上一级目录为基准（Tool 参数中的路径同理）
+    allowed_paths: [./workspace]      # 相对路径以 .kuul/ 的上一级目录为基准；任何根目录都不能包含 .kuul/，否则拒绝启动
     max_file_bytes: 1048576
   shell:
-    allowed_commands: [ls, cat, git]
+    allowed_commands: [ls, "git status", "git log"]   # 见下方"Shell 规则"
     timeout_seconds: 30
     max_output_bytes: 65536
   http:
@@ -72,6 +73,14 @@ settings:
 
 授权规则：`tools` 是 allow-list。`*`、`<ns>.*` 只匹配 `risk=LOW` 的 Tool；`shell`、`write_file`、`http_post` 等 HIGH 风险 Tool 必须逐个写出。
 
+Shell 规则（`sandbox.shell.allowed_commands`）：
+
+- 条目可以只写命令名（如 `ls`），也可以带固定的子命令（如 `git status`）。只写命令名 = 信任这个命令能做的一切（例如 `git` 可经 `-c alias.x=!…` 执行任意代码），所以 `git`、`kubectl` 这类命令应写成具体子命令；
+- 调用的参数数组必须以某个条目的全部词开头（`git status --short` 匹配 `git status`，`git -c … status` 不匹配）；
+- 工作目录：命令在第一个允许目录（Profile 收窄时取 Profile 的第一个）里运行；没有 `file.allowed_paths` 时不能用 shell；
+- 路径守卫：含 `..` 或以 `~` 开头的参数一律拒绝（`..` 由程序按磁盘解析，可能穿过符号链接）；含 `/`、`\` 的参数必须整体（或 `--opt=value` 的值）是允许目录内的路径，贴在短选项后的路径（`-o/etc/x`）一律拒绝；不含这些字符的参数只能指向工作目录内的名字，若它已存在则按真实路径再检查一次（防符号链接）；
+- 拒绝 `; | & $ \` < >` 和换行；命令名不能是路径；进程只拿到 `PATH`、`HOME`、`LANG` 三个环境变量。
+
 ## `.kuul/mcp_servers.yaml`
 
 ```yaml
@@ -81,11 +90,11 @@ github:
   command: npx
   args: [-y, "@modelcontextprotocol/server-github"]
   env: { GITHUB_TOKEN: ${GITHUB_TOKEN} }
-  risk: { create_issue: HIGH }       # 可选：把某些 MCP Tool 标为高风险，默认 LOW
+  risk: { list_pull_requests: LOW }  # 可选。未写的 Tool 默认 HIGH（只能逐个授权），除非 Server 声明 readOnlyHint
 crm:
   transport: http
   url: https://crm.internal/mcp
   headers: { Authorization: "Bearer ${CRM_TOKEN}" }
 ```
 
-注册名为 `<server>.<tool>`。Server 名匹配 `^[a-z][a-z0-9-]{0,31}$`。
+注册名为 `<server>.<tool>`。Server 名匹配 `^[a-z][a-z0-9-]{0,31}$`。发给模型时，名字中 `[A-Za-z0-9_-]` 以外的字符（如 `.`）会编码成 `__`，模型返回的调用再还原（OpenAI 兼容接口只接受 `^[a-zA-Z0-9_-]+$`）。

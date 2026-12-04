@@ -17,9 +17,9 @@ providers:
 
 sandbox:              # 全局上限，Profile 只能收窄
   file:
-    allowed_paths: [./workspace]   # 相对路径以 .kuul/ 的上一级目录为基准
+    allowed_paths: [./workspace]   # 相对路径以 .kuul/ 的上一级目录为基准；不能包含 .kuul/
   shell:
-    allowed_commands: [kubectl, git, ls, cat]
+    allowed_commands: [ls, "git status", "git log", "kubectl get"]   # 可带子命令；只写命令名 = 完全信任该命令
   http:
     allowed_domains: ["*.github.com", api.weather.example]
 
@@ -50,7 +50,7 @@ policy:
   file:
     allowed_paths: [./workspace]
   shell:
-    allowed_commands: [kubectl, git]
+    allowed_commands: ["kubectl get", "git status"]
 bootstrap: [AGENTS.md, SOUL.md, USER.md]
 settings:
   max_iterations: 10

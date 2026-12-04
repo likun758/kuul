@@ -54,7 +54,7 @@ kuul chat --message "写今天的日报"                       # 回复为英文
 
 1. 在 `.kuul/mcp_servers.yaml` 配置测试 MCP Server（仓库自带的 stdio 测试 Server）；
 2. 放入 `.kuul/skills/pr-digest/SKILL.md`；
-3. Profile 加上 `skills: [pr-digest]`、`tools: [testsrv.*]`；
+3. Profile 加上 `skills: [pr-digest]`、`tools: [testsrv.*, testsrv.post_message]`（`list_pull_requests` 声明了只读，可由通配符授权；`post_message` 默认高风险，需逐个授权）；
 4. `kuul chat --message "按 pr-digest 整理今天的 PR 并发到频道"` → 依次调用 `testsrv.list_pull_requests`、`testsrv.post_message`。
 
 负面用例（全部必须被拒绝并审计）：`read_file ../../etc/passwd`、指向外部的符号链接、`shell "ls; rm -rf /"`、`ls | sh`、`ls $(whoami)`、

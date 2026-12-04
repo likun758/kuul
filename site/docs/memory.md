@@ -12,7 +12,7 @@
 
 ## 长期记忆：每个 Profile + 用户一份 MEMORY.md
 
-长期记忆按 **(Profile, 用户)** 隔离，路径是 `.kuul/memory/<profile>/<user>/MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。
+长期记忆按 **(Profile, 用户)** 隔离，路径是 `.kuul/memory/<profile>/<user>/MEMORY.md`。同一用户在别的 Agent 里看不到这份记忆，别的用户在同一 Agent 里也看不到。含大写字母的用户 ID 会在目录名后加一段哈希（如 `Alice` → `alice~3bc51062`），保证在大小写不敏感的文件系统上 `Alice` 和 `alice` 也不共用一份记忆。
 
 - 用户与会话一致：CLI 取操作系统用户；REST 取调用方传入的 `userId`，未传时取 API Key 标识。
 - 用户 ID 会拼进路径，只允许字母、数字和 `._@-`，长度 1–64，不合法时直接拒绝。

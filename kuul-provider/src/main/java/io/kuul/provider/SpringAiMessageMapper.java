@@ -34,10 +34,11 @@ final class SpringAiMessageMapper {
                 case ASSISTANT -> {
                     List<AssistantMessage.ToolCall> calls = new ArrayList<>();
                     for (ToolCall c : m.toolCalls()) {
-                        toolNames.put(c.id(), c.name());
+                        String wire = ToolNames.encode(c.name());
+                        toolNames.put(c.id(), wire);
                         calls.add(
                                 new AssistantMessage.ToolCall(
-                                        c.id(), FUNCTION, c.name(), c.rawArguments()));
+                                        c.id(), FUNCTION, wire, c.rawArguments()));
                     }
                     out.add(
                             AssistantMessage.builder()
@@ -63,10 +64,12 @@ final class SpringAiMessageMapper {
         return out;
     }
 
-    static List<ToolCall> toolCalls(AssistantMessage output) {
+    /** The model's tool calls, with wire names decoded back to kuul names. */
+    static List<ToolCall> toolCalls(AssistantMessage output, Map<String, String> decoder) {
         List<ToolCall> out = new ArrayList<>();
         for (AssistantMessage.ToolCall c : output.getToolCalls()) {
-            out.add(parse(c.id(), c.name(), c.arguments()));
+            String name = c.name() == null ? null : decoder.getOrDefault(c.name(), c.name());
+            out.add(parse(c.id(), name, c.arguments()));
         }
         return out;
     }
