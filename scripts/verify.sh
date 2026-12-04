@@ -100,6 +100,17 @@ forbid "C5  HTTP client does not auto-follow redirects" \
 forbid "C5  API keys are not compared with equals()" \
   '[Aa]pi[Kk]ey[A-Za-z]*\.equals\(|\.equals\([A-Za-z.]*[Aa]pi[Kk]ey' kuul-web
 
+# Core SPI invariant 1: only ToolExecutor calls KuulTool.execute. Any production file that deals with
+# tools (KuulTool / ToolRegistry*) and calls .execute( is suspect, except ToolExecutor itself and
+# the declaration of execute in a tool implementation.
+direct=""
+while IFS= read -r f; do
+  case "$f" in */ToolExecutor.java) continue ;; esac
+  h=$(grep -nE '\.execute\(' "$f" | grep -vE 'ToolResult[[:space:]]+execute\(')
+  [ -n "$h" ] && direct="$direct$f: $h"$'\n'
+done < <(grep -rlE '\b(KuulTool|ToolRegistry[A-Za-z]*)\b' --include='*.java' --exclude-dir=target ./*/src/main 2>/dev/null)
+if [ -n "$direct" ]; then bad "C5  only ToolExecutor runs tools (no direct KuulTool.execute)" "$direct"; else ok "C5  only ToolExecutor runs tools (no direct KuulTool.execute)"; fi
+
 forbid "C7  no JPA / Hibernate" \
   'spring-boot-starter-data-jpa|<groupId>org\.hibernate|jakarta\.persistence\.' .
 

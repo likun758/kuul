@@ -17,7 +17,7 @@ providers:
 
 sandbox:              # global ceiling; Profiles can only narrow it
   file:
-    allowed_paths: [./workspace]
+    allowed_paths: [./workspace]   # relative to the directory that contains .kuul/
   shell:
     allowed_commands: [kubectl, git, ls, cat]
   http:
@@ -65,7 +65,7 @@ settings:
 | `tools` | Available tools — the grant list. Supports `github.*`; high-risk tools must be listed individually |
 | `skills` | Skills to use |
 | `policy` | Resource allowlists; can only narrow `sandbox` in `kuul.yaml` |
-| `channels` | Bound channels |
+| `channels` | Bound channels (`cli` / `rest`); only `cli` when omitted |
 | `bootstrap` | Bootstrap files to inject |
 | `settings` | Overrides for `max_iterations` and `max_history_turns` |
 

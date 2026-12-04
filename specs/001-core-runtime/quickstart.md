@@ -33,10 +33,10 @@ kuul init                                              # 再执行一次，应�
 export DEEPSEEK_API_KEY=…
 kuul chat --message "查今天北京天气，写成日报保存到 workspace/reports/today.md"
 cat workspace/reports/today.md                         # 含天气信息
-grep -c '"action":"llm_call"\|"action":"tool_call"' .kuul/logs/audit/audit-$(date +%F).jsonl   # ≥ 3
+grep -c '"action":"llm_call"\|"action":"tool_call"' .kuul/logs/audit/audit-$(date -u +%F).jsonl   # ≥ 3（审计按 UTC 日期分文件）
 ```
 
-负面：把 Profile 的 `tools` 去掉 `write_file` 再跑一次 → 回复说明无法写文件，审计中出现 `policy_denied`。
+负面：把 Profile 的 `tools` 去掉 `write_file` 再跑一次 → 回复说明无法写文件，文件未生成，审计中没有 `write_file` 的 `tool_call`。未授权的 Tool 不会出现在发给模型的 Tool 列表里，所以真实模型通常不会再尝试；若仍调用，会被拒绝并记一条 `policy_denied`（E2E 测试用脚本化模型覆盖）。
 自动化：`kuul-boot` 中 `Demo1WeatherReportE2ETest`（WireMock 模拟天气 API 与模型）。
 
 ## US-3：Demo 2 —— 跨重启记住偏好

@@ -2,8 +2,10 @@ package io.kuul.provider;
 
 import io.kuul.core.audit.AuditSink;
 import io.kuul.core.audit.LlmCallRecorder;
+import io.kuul.core.audit.Redaction;
 import io.kuul.core.provider.ProviderRegistry;
 import io.kuul.core.provider.ProviderService;
+import io.kuul.governance.audit.Redactor;
 import io.kuul.governance.config.ConfigException;
 import io.kuul.governance.config.KuulConfig;
 import java.util.Collection;
@@ -23,10 +25,19 @@ public final class ProviderRegistryImpl implements ProviderRegistry {
 
     private final Map<String, ProviderService> providers;
 
+    /** Redacts provider error text with the standard {@link Redactor}. */
     public ProviderRegistryImpl(
             Collection<KuulConfig.ProviderConfig> configs,
             LlmCallRecorder recorder,
             AuditSink audit) {
+        this(configs, recorder, audit, new Redactor());
+    }
+
+    public ProviderRegistryImpl(
+            Collection<KuulConfig.ProviderConfig> configs,
+            LlmCallRecorder recorder,
+            AuditSink audit,
+            Redaction redaction) {
         Map<String, ProviderService> map = new LinkedHashMap<>();
         for (KuulConfig.ProviderConfig c : configs) {
             if (!OPENAI_COMPATIBLE.equals(c.type())) {
@@ -40,7 +51,12 @@ public final class ProviderRegistryImpl implements ProviderRegistry {
             map.put(
                     c.name(),
                     new RecordingProviderService(
-                            c.name(), c.model(), new OpenAiCompatibleProvider(c), recorder, audit));
+                            c.name(),
+                            c.model(),
+                            new OpenAiCompatibleProvider(c),
+                            recorder,
+                            audit,
+                            redaction));
         }
         this.providers = Collections.unmodifiableMap(map);
     }

@@ -1,0 +1,18 @@
+name: default
+identity:
+  agent_name: kuul
+  description: General assistant
+  prompt_file: SOUL.md
+provider:
+  name: deepseek
+  temperature: 0.2
+# Allow-list: a tool runs only if it is listed here. HIGH-risk tools
+# (write_file, shell, http_post) must be listed by name.
+tools: [http_get, write_file]
+policy:
+  file: { allowed_paths: [./workspace] }
+channels: [cli, rest]
+bootstrap: [AGENTS.md, SOUL.md, USER.md]
+settings:
+  max_iterations: 10
+  max_history_turns: 20

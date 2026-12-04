@@ -1,22 +1,26 @@
 package io.kuul.cli;
 
+import java.io.PrintWriter;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
 
 /**
- * Root {@code kuul} command. Subcommands (init, chat, serve, ...) are registered here as they are
- * implemented.
+ * Root {@code kuul} command. Subcommands are registered here as they are implemented; heavy ones
+ * hand off to a {@link HeavyCommandRunner}.
  */
 @Command(
         name = "kuul",
         mixinStandardHelpOptions = true,
         versionProvider = KuulVersionProvider.class,
-        description = "Java-native, self-hosted, auditable enterprise Agent OS.")
+        description = "Java-native, self-hosted, auditable enterprise Agent OS.",
+        subcommands = {InitCommand.class, ChatCommand.class})
 public class KuulCommand implements Runnable {
 
     @Spec private CommandSpec spec;
+    @Mixin private WorkspaceOption workspaceOption;
 
     /** Runs the CLI without Spring (light commands). {@code kuul.jar} delegates here as well. */
     public static void main(String[] args) {
@@ -25,6 +29,18 @@ public class KuulCommand implements Runnable {
 
     public static int execute(String... args) {
         return new CommandLine(new KuulCommand()).execute(args);
+    }
+
+    /** Runs with the given output streams (tests, embedding). */
+    public static int execute(PrintWriter out, PrintWriter err, String... args) {
+        CommandLine cmd = new CommandLine(new KuulCommand());
+        cmd.setOut(out);
+        cmd.setErr(err);
+        return cmd.execute(args);
+    }
+
+    WorkspaceOption workspaceOption() {
+        return workspaceOption;
     }
 
     @Override

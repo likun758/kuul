@@ -108,4 +108,34 @@ class RecordingProviderServiceTest {
                 .singleElement()
                 .satisfies(c -> assertThat(c.status()).isEqualTo(LlmCall.Status.ERROR));
     }
+
+    @Test
+    void secretsInProviderErrorTextAreRedactedBeforeRecording() {
+        ScriptedProvider delegate =
+                new ScriptedProvider("deepseek")
+                        .thenFail("401: Authorization: Bearer sk-live-ABCDEFGHIJKLMNOP rejected");
+        var recording =
+                new RecordingProviderService("deepseek", "deepseek-chat", delegate, calls, audit);
+
+        assertThatThrownBy(() -> recording.chat(request())).isInstanceOf(ProviderException.class);
+
+        assertThat(calls.calls().get(0).error()).contains("401").doesNotContain("ABCDEFGHIJKLMNOP");
+    }
+
+    @Test
+    void aFailingRecorderStillWritesTheAuditEvent() {
+        ScriptedProvider delegate = new ScriptedProvider("deepseek").thenAnswer("hello");
+        var recording =
+                new RecordingProviderService(
+                        "deepseek",
+                        "deepseek-chat",
+                        delegate,
+                        call -> {
+                            throw new IllegalStateException("db down");
+                        },
+                        audit);
+
+        assertThat(recording.chat(request()).content()).isEqualTo("hello");
+        assertThat(audit.events()).hasSize(1);
+    }
 }

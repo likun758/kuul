@@ -19,9 +19,9 @@ providers:
     api_key: ${DEEPSEEK_API_KEY}
     model: deepseek-chat
     # timeout: 60s                   # 可选，单次请求超时；不做隐式重试，每次尝试对应一条 llm_calls 记录
-sandbox:                              # 全局上限，Profile 只能收窄
+sandbox:                              # 全局上限，Profile 只能收窄；缺某一段 = 该类操作一律拒绝
   file:
-    allowed_paths: [./workspace]
+    allowed_paths: [./workspace]      # 相对路径以 .kuul/ 的上一级目录为基准（Tool 参数中的路径同理）
     max_file_bytes: 1048576
   shell:
     allowed_commands: [ls, cat, git]
@@ -63,7 +63,7 @@ skills: [daily-report]
 policy:                              # 只能收窄 sandbox
   file: { allowed_paths: [./workspace/reports] }
   http: { allowed_domains: [api.weather.example] }
-channels: [cli]
+channels: [cli]                      # cli | rest；不写时默认只开放 cli
 bootstrap: [AGENTS.md, SOUL.md, USER.md]
 settings:
   max_iterations: 10

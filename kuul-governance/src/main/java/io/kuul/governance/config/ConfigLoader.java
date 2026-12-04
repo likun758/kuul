@@ -1,14 +1,8 @@
 package io.kuul.governance.config;
 
-import com.networknt.schema.Error;
-import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
-import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
 import io.kuul.core.model.SandboxPolicy;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
+import io.kuul.governance.schema.JsonSchemas;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -44,7 +38,7 @@ public final class ConfigLoader {
 
     public ConfigLoader(UnaryOperator<String> env) {
         this.env = env;
-        this.schema = loadSchema("schema/kuul.schema.json");
+        this.schema = JsonSchemas.load("schema/kuul.schema.json");
     }
 
     public KuulConfig load(Path file) {
@@ -62,23 +56,10 @@ public final class ConfigLoader {
         if (raw == null || raw.isMissingNode() || raw.isNull()) {
             throw new ConfigException(name, null, "file is empty");
         }
-        validate(raw, name);
+        JsonSchemas.validate(schema, raw, name);
         Path baseDir = file.toAbsolutePath().getParent();
         JsonNode resolved = new SecretResolver(env, baseDir).resolve(raw, name);
         return map(resolved, name);
-    }
-
-    private void validate(JsonNode root, String name) {
-        List<Error> errors = schema.validate(root);
-        if (!errors.isEmpty()) {
-            Error first = errors.get(0);
-            String pointer = first.getInstanceLocation().toString();
-            List<String> all = new ArrayList<>();
-            for (Error e : errors) {
-                all.add(e.getInstanceLocation() + " " + e.getMessage());
-            }
-            throw new ConfigException(name, pointer, String.join("; ", all));
-        }
     }
 
     private static KuulConfig map(JsonNode root, String name) {
@@ -198,17 +179,5 @@ public final class ConfigLoader {
 
     private static Integer ints(JsonNode node) {
         return node.isMissingNode() || node.isNull() ? null : node.asInt();
-    }
-
-    private static Schema loadSchema(String resource) {
-        try (InputStream in = ConfigLoader.class.getClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("missing schema resource " + resource);
-            }
-            return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                    .getSchema(in, InputFormat.JSON);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

@@ -17,7 +17,7 @@ providers:
 
 sandbox:              # 全局上限，Profile 只能收窄
   file:
-    allowed_paths: [./workspace]
+    allowed_paths: [./workspace]   # 相对路径以 .kuul/ 的上一级目录为基准
   shell:
     allowed_commands: [kubectl, git, ls, cat]
   http:
@@ -65,7 +65,7 @@ settings:
 | `tools` | 可用 Tool，即授权清单；支持 `github.*` 通配，高风险 Tool 须单独列出 |
 | `skills` | 引用的 Skill |
 | `policy` | 资源白名单，只能在 `kuul.yaml` 的 `sandbox` 上收窄 |
-| `channels` | 绑定的渠道 |
+| `channels` | 绑定的渠道（`cli` / `rest`），不写时默认只开放 `cli` |
 | `bootstrap` | 要注入的 Bootstrap 文件 |
 | `settings` | 覆盖默认的 `max_iterations`、`max_history_turns` |
 

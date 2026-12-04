@@ -8,9 +8,13 @@ kuul's CLI is built on Picocli and its entry point is `kuul.jar`. Below, `java -
 kuul --version     # print the version: kuul 0.1.0-SNAPSHOT
 kuul --help        # print help
 kuul               # no arguments: print version and usage
+kuul init          # create the .kuul/ workspace; existing files are kept
+kuul chat          # interactive chat; --message sends one message, --profile picks a Profile
 ```
 
-The CLI can also run on its own without Spring (light commands only):
+The global option `--workspace <dir>` selects the workspace (default: `.kuul/` in the current directory); it can go before or after the subcommand.
+
+The CLI can also run on its own without Spring (light commands only; heavy commands such as `chat` say they need `kuul.jar`):
 
 ```bash
 java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version

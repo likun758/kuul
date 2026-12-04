@@ -29,15 +29,15 @@ java -jar kuul-cli/target/kuul-cli-0.1.0-SNAPSHOT-exec.jar --version
 
 Below, `java -jar kuul.jar` is shortened to `kuul`.
 
-## Initialize a workspace <Badge type="info" text="design target" />
+## Initialize a workspace <Badge type="tip" text="available" />
 
 ```bash
 kuul init
 ```
 
-Creates the `.kuul/` directory, the three bootstrap files, a `kuul.yaml` template and a ready-to-use default Profile, and initializes the database. Existing files are never overwritten.
+Creates the `.kuul/` workspace in the current directory: the three bootstrap files (`SOUL.md`, `AGENTS.md`, `USER.md`), `kuul.yaml` and `mcp_servers.yaml` templates, and a ready-to-use default Profile. Existing files are never overwritten; running it again reports "exists, skipped". Use `--workspace <dir>` to pick another directory.
 
-## Configure a model <Badge type="info" text="design target" />
+## Configure a model <Badge type="tip" text="available" />
 
 Declare a provider in `.kuul/kuul.yaml`; secrets come only from environment variables:
 
@@ -58,12 +58,21 @@ export DEEPSEEK_API_KEY=sk-...
 kuul refuses to load a Profile or `kuul.yaml` that contains a plain-text secret.
 :::
 
-## Chat <Badge type="info" text="design target" />
+## Chat <Badge type="tip" text="available" />
 
 ```bash
 kuul chat                        # interactive; /quit to exit
-kuul chat --message "Hello"      # single message
+kuul chat --message "Hello"      # single message: print the reply and exit
+kuul chat --profile ops          # use profiles/ops.yaml
 ```
+
+The default Profile grants two tools, `http_get` and `write_file`. They can only reach the domains in the `kuul.yaml` sandbox whitelist and only write under `./workspace` (relative paths are resolved against the directory that contains `.kuul/`). For example:
+
+```bash
+kuul chat --message "Check today's weather in Beijing (https://wttr.in/Beijing?format=3) and save it as a report in workspace/reports/today.md"
+```
+
+Every model call and tool call is appended to `.kuul/logs/audit/audit-<UTC date>.jsonl`; all records of one turn share a `trace_id`.
 
 ## Start the HTTP server <Badge type="info" text="design target" />
 
