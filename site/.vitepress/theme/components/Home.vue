@@ -348,7 +348,7 @@ const footerGroups = computed(() => [
       <canvas ref="flowCanvas" class="flow" aria-hidden="true"></canvas>
       <div class="hero-inner">
         <a class="notice" :href="href('/docs/roadmap')">
-          {{ t('kuul 处于早期阶段：设计文档与工程骨架已就绪，1.0 正在开发中', 'kuul is early: the design and project skeleton are ready, and 1.0 is in development') }}
+          {{ t('1.0 核心功能已实现，正在做发布前收尾', 'The 1.0 core is implemented; release polish is under way') }}
           <span aria-hidden="true">→</span>
         </a>
 
@@ -365,7 +365,7 @@ const footerGroups = computed(() => [
           ) }}
         </p>
 
-        <!-- Glass demo card: what a governed run looks like (design target) -->
+        <!-- Glass demo card: what a governed run looks like -->
         <div class="glass demo reveal" role="img" :aria-label="t('kuul chat 运行示例', 'Example kuul chat session')">
           <div class="demo-q"><span class="who">you</span>{{ t('查一下上海天气，写进今天的日报', "Check Shanghai's weather and add it to today's report") }}</div>
           <div class="demo-log">
@@ -383,7 +383,7 @@ const footerGroups = computed(() => [
           <a class="pill" :href="href('/docs/quick-start')">{{ t('快速开始', 'Quick Start') }}</a>
           <a class="pill" :href="repo" target="_blank" rel="noopener">GitHub</a>
         </div>
-        <p class="hero-note">{{ t('示意：1.0 的设计目标，功能尚在开发中。', 'Illustration of the 1.0 design target; still in development.') }}</p>
+        <p class="hero-note">{{ t('示意：一次 kuul chat 的运行过程，每一步都会记入审计日志。', 'Illustration of a kuul chat run; every step lands in the audit log.') }}</p>
       </div>
     </section>
 

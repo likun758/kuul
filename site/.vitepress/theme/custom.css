@@ -156,6 +156,19 @@ body {
   margin: 28px 0;
 }
 
+/* Short column headers never break mid-word (e.g. "类型" in a narrow last column). */
+.vp-doc th {
+  white-space: nowrap;
+}
+
+/* On narrow screens a wide table scrolls by itself instead of widening the page. */
+@media (max-width: 640px) {
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 .vp-doc tr,
 .vp-doc tr:nth-child(2n) {
   background: transparent;

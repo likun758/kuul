@@ -74,11 +74,11 @@ kuul chat --message "Check today's weather in Beijing (https://wttr.in/Beijing?f
 
 Every model call and tool call is appended to `.kuul/logs/audit/audit-<UTC date>.jsonl`; all records of one turn share a `trace_id`.
 
-## Start the HTTP server <Badge type="info" text="design target" />
+## Start the HTTP server <Badge type="tip" text="available" />
 
 ```bash
 export KUUL_API_KEYS=your-api-key
-kuul serve                       # port 8080 by default
+kuul serve                       # port from server.port in kuul.yaml, 8080 by default
 ```
 
 ```bash
@@ -88,9 +88,16 @@ curl -X POST http://localhost:8080/api/v1/agents/default/invoke \
   -d '{"message": "What is the weather in Shanghai today?"}'
 ```
 
-::: tip
-The request body format will be defined in the [REST API](./api) reference when 1.0 ships.
-:::
+Response:
+
+```json
+{ "content": "…", "iterations": 2, "stopReason": "FINAL_ANSWER", "traceId": "…",
+  "toolCalls": [ { "name": "http_get", "status": "completed" } ] }
+```
+
+`/agents/{name}/invoke` creates a session for each call and archives it right after; for multi-turn conversations use `POST /sessions` and `POST /sessions/{id}/messages`, see [REST API](./api). For HTTPS, configure a certificate under `server.tls` in `kuul.yaml`, see [Configuration](./configuration).
+
+Check the instance with `kuul status`, and recent audit records with `kuul audit tail`.
 
 ## 1.0 acceptance demos
 

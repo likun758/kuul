@@ -25,7 +25,7 @@
 ## 在途工作
 
 - 分支 `001-core-runtime-us5`：US-5 审查 PASS，修复后全量 verify 绿，等用户同意后提交、打 tag `us-5`。
-- `Demo2MemoryAcrossRestartE2ETest` 在一次全量 verify 中失败过一次（`PROVIDER_ERROR`），单独跑与全量重跑均通过、未能复现；已让断言在失败时打印 `llm_calls.error`，下次出现时据此定位。
+- `Demo2MemoryAcrossRestartE2ETest` 在一次全量 verify 中失败过一次（`PROVIDER_ERROR`），单独跑与全量重跑均通过、未能复现；已让断言在失败时打印 `llm_calls.error`，下次出现时据此定位。2026-12-04 加 CORS 时全量 verify 的 `kuul-boot` 又失败过一次（输出未保留，未能确认是哪个测试），随后全量与两次 `kuul-boot` 重跑均绿；下次失败务必保留完整日志。
 - 4 小时稳定性压测未执行（只跑了 5 分钟，0 错误）；发布前按 `perf-report.md` 中的命令补跑。
 - Kimi 真实冒烟待补；官网 Memory、Tool、API、快速开始的「设计目标」徽章需用 `/site-loop` 更新（中英同步）。
 - 审查留给后续的非阻塞项：
@@ -96,6 +96,7 @@
 | 2026-12-04 | 插件按 JAR 各用一个 `URLClassLoader` 扫描 `.kuul/plugins/`，与内置同名的插件 Tool 跳过；MCP 重连时只替换 MCP 来源的同名空间 Tool | 插件不能覆盖内置 Tool |
 | 2026-12-04 | `kuul-tool` 依赖 `kuul-governance`（读 `McpServersConfig`）；MCP HTTP 测试用嵌入式 Tomcat（test 作用域） | governance 不依赖 tool，无环；SDK 的服务端 HTTP 传输是 Servlet |
 | 2026-12-04 | `Authorization` / `Proxy-Authorization` / `Cookie` 的值必须含占位符（如 `Bearer ${T}`） | US-1 审查遗留项；写死的凭据拒绝加载 |
+| 2026-12-04 | CORS 用 `server.cors.allowed_origins` 开放（用户决定补上配置，而不是删掉技术方案里的这句）：只接受精确来源、不接受 `*`；CORS 过滤器排在 TraceId 之后、ApiKey 之前，预检不需要 Key、不审计；不允许携带凭据 | 默认拒绝；浏览器预检本来就不带 Authorization 头 |
 | 2026-12-04 | 活跃会话唯一约束只对 CLI：`UNIQUE (user_id, profile_name) WHERE status='active' AND channel='cli'`；REST 按 `sessionId` 寻址，`POST /sessions` 每次新建，`/agents/{name}/invoke` 用完即归档 | 只有 CLI 按 (用户, Profile) 找"当前会话"；全渠道唯一会让 REST 的新建与一次性调用互相冲突 |
 | 2026-12-04 | `AgentServiceImpl` 复用 MDC 里已有的 trace id；REST 请求的 `X-Trace-Id`、审计、`llm_calls`、`tool_invocations`、日志共用一个 | FR-014 要求一个请求一个 trace |
 | 2026-12-04 | `KUUL_API_KEYS` 经 Spring Environment 读取（含进程环境变量）；未配置时除 `/health` 外全部 401 并告警 | 默认拒绝；测试可用属性注入而不改进程环境 |

@@ -3,7 +3,7 @@
 **kuul is a Java-native, self-hosted, auditable Agent OS for the enterprise — a single foundation for all your agents.** It is itself a Spring Boot application, packaged as one JAR. Many business agents run on it and share models, tools, memory, channels and governance.
 
 ::: warning Project status
-kuul is at an early stage: the design documents are complete, the Maven project skeleton is in place, and 1.0 is under development. This site describes the 1.0 design target; anything marked <Badge type="info" text="design target" /> is not available yet.
+The 1.0 core (the five capabilities plus the governance baseline) is implemented and all five acceptance demos pass; release polish is under way and 1.0 has not been released yet. Anything marked <Badge type="info" text="design target" /> is not available yet.
 :::
 
 ## Teams do just two things

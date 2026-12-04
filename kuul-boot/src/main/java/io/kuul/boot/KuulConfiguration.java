@@ -39,6 +39,7 @@ import io.kuul.tool.plugin.PluginToolScanner;
 import io.kuul.tool.sandbox.SandboxCheckerImpl;
 import io.kuul.web.ApiKeyFilter;
 import io.kuul.web.ApiKeys;
+import io.kuul.web.CorsSupport;
 import io.kuul.web.HealthService;
 import io.kuul.web.SystemInfo;
 import io.kuul.web.TraceIdFilter;
@@ -50,6 +51,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
@@ -280,12 +282,29 @@ public class KuulConfiguration {
         return r;
     }
 
-    /** Runs second: API key check and one {@code api_access} audit event per request. */
+    /**
+     * Runs second, only when {@code server.cors.allowed_origins} is set: answers preflight before
+     * authentication and refuses origins not listed.
+     */
+    @Bean
+    public FilterRegistrationBean<jakarta.servlet.Filter> corsFilter(KuulConfig config) {
+        List<String> origins = config.server().corsAllowedOrigins();
+        FilterRegistrationBean<jakarta.servlet.Filter> r =
+                origins.isEmpty()
+                        ? new FilterRegistrationBean<>(
+                                (req, res, chain) -> chain.doFilter(req, res))
+                        : new FilterRegistrationBean<>(CorsSupport.filter(origins));
+        r.setEnabled(!origins.isEmpty());
+        r.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return r;
+    }
+
+    /** Runs third: API key check and one {@code api_access} audit event per request. */
     @Bean
     public FilterRegistrationBean<ApiKeyFilter> apiKeyFilter(ApiKeys keys, JsonlAuditSink audit) {
         FilterRegistrationBean<ApiKeyFilter> r =
                 new FilterRegistrationBean<>(new ApiKeyFilter(keys, audit));
-        r.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        r.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
         return r;
     }
 

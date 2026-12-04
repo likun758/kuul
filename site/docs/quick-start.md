@@ -74,11 +74,11 @@ kuul chat --message "查今天北京天气（可用 https://wttr.in/Beijing?form
 
 每次模型调用和 Tool 调用都会追加到 `.kuul/logs/audit/audit-<UTC 日期>.jsonl`，同一轮对话共用一个 `trace_id`。
 
-## 启动 HTTP 服务 <Badge type="info" text="设计目标" />
+## 启动 HTTP 服务 <Badge type="tip" text="可用" />
 
 ```bash
 export KUUL_API_KEYS=your-api-key
-kuul serve                    # 默认端口 8080
+kuul serve                    # 端口取 kuul.yaml 的 server.port，默认 8080
 ```
 
 ```bash
@@ -88,9 +88,16 @@ curl -X POST http://localhost:8080/api/v1/agents/default/invoke \
   -d '{"message": "今天上海天气怎么样？"}'
 ```
 
-::: tip
-请求体格式以 1.0 发布时的 [REST API](./api) 文档为准。
-:::
+返回：
+
+```json
+{ "content": "…", "iterations": 2, "stopReason": "FINAL_ANSWER", "traceId": "…",
+  "toolCalls": [ { "name": "http_get", "status": "completed" } ] }
+```
+
+`/agents/{name}/invoke` 每次新建会话、用完即归档；多轮对话用 `POST /sessions` 和 `POST /sessions/{id}/messages`，见 [REST API](./api)。需要 HTTPS 时在 `kuul.yaml` 的 `server.tls` 里配置证书，见[配置](./configuration)。
+
+运行情况可以用 `kuul status` 查看，最近的审计记录用 `kuul audit tail`。
 
 ## 1.0 的验收 Demo
 

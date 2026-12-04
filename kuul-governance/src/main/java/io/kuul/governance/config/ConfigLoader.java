@@ -92,7 +92,8 @@ public final class ConfigLoader {
                                 text(tls.path("cert")),
                                 text(tls.path("key")),
                                 text(tls.path("keystore")),
-                                text(tls.path("keystore_password")))),
+                                text(tls.path("keystore_password"))),
+                        strings(server.path("cors").path("allowed_origins")).orElse(null)),
                 new KuulConfig.Session(
                         duration(
                                 root.path("session").path("idle_timeout"),
