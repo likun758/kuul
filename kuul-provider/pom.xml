@@ -18,9 +18,67 @@
             <groupId>io.kuul</groupId>
             <artifactId>kuul-core</artifactId>
         </dependency>
+        <!-- KuulConfig.ProviderConfig and ConfigException (no cycle: governance does not depend on provider) -->
+        <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-governance</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-openai</artifactId>
         </dependency>
+
+        <dependency>
+            <groupId>io.kuul</groupId>
+            <artifactId>kuul-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Real-key smoke tests never run in the default build or CI -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*SmokeTest.java</exclude>
+                    </excludes>
+                    <!-- sentinel: Spring AI reads OPENAI_API_KEY when a key is null; tests must prove
+                         a keyless provider never sends it, on every machine and in CI -->
+                    <environmentVariables>
+                        <OPENAI_API_KEY>sk-must-not-leak</OPENAI_API_KEY>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- ./mvnw -pl kuul-provider -am verify -Psmoke : runs only *SmokeTest (needs DEEPSEEK_API_KEY, MOONSHOT_API_KEY) -->
+        <profile>
+            <id>smoke</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludes combine.self="override"/>
+                            <includes combine.self="override">
+                                <include>**/*SmokeTest.java</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

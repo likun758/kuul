@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kuul.io/schema/kuul.schema.json",
+  "title": "kuul.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["providers"],
+  "$defs": {
+    "duration": { "type": "string", "pattern": "^[0-9]+(ms|s|m|h)$" },
+    "stringList": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "positiveInt": { "type": "integer", "minimum": 1 }
+  },
+  "properties": {
+    "providers": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "base_url", "model"],
+        "properties": {
+          "type": { "enum": ["openai-compatible"] },
+          "base_url": { "type": "string", "pattern": "^https?://" },
+          "api_key": { "type": "string" },
+          "model": { "type": "string", "minLength": 1 },
+          "timeout": { "$ref": "#/$defs/duration" }
+        }
+      }
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowed_paths": { "$ref": "#/$defs/stringList" },
+            "max_file_bytes": { "$ref": "#/$defs/positiveInt" }
+          }
+        },
+        "shell": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowed_commands": { "$ref": "#/$defs/stringList" },
+            "timeout_seconds": { "$ref": "#/$defs/positiveInt" },
+            "max_output_bytes": { "$ref": "#/$defs/positiveInt" }
+          }
+        },
+        "http": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowed_domains": { "$ref": "#/$defs/stringList" },
+            "max_response_bytes": { "$ref": "#/$defs/positiveInt" },
+            "max_redirects": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "cert": { "type": "string" },
+            "key": { "type": "string" },
+            "keystore": { "type": "string" },
+            "keystore_password": { "type": "string" }
+          }
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "idle_timeout": { "$ref": "#/$defs/duration" } }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deadline": { "$ref": "#/$defs/duration" },
+        "tool_timeout": { "$ref": "#/$defs/duration" }
+      }
+    }
+  }
+}

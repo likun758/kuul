@@ -46,6 +46,10 @@
         <spring-ai.version>2.0.3</spring-ai.version>
         <mcp-sdk.version>2.2.0</mcp-sdk.version>
         <picocli.version>4.7.7</picocli.version>
+        <!-- same version MCP SDK 2.2.0 (mcp-json-jackson3) brings, so one validator on the classpath -->
+        <json-schema-validator.version>3.0.8</json-schema-validator.version>
+        <!-- standalone = shaded Jetty, no clash with Boot 4 / Jetty 12 (research R9) -->
+        <wiremock.version>3.13.2</wiremock.version>
 
         <!-- code quality and security plugins (TechnicalSolution §1.1, §13.2) -->
         <spotless.version>3.12.0</spotless.version>
@@ -126,6 +130,31 @@
                 <groupId>info.picocli</groupId>
                 <artifactId>picocli</artifactId>
                 <version>${picocli.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.wiremock</groupId>
+                <artifactId>wiremock-standalone</artifactId>
+                <version>${wiremock.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.kuul</groupId>
+                <artifactId>kuul-core</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.kuul</groupId>
+                <artifactId>kuul-tool</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -20,7 +20,11 @@ public interface KuulTool {
 }
 public interface ToolRegistry { Optional<KuulTool> find(String name); List<ToolSpec> all(); }
 public interface PolicyGuard { PolicyDecision check(Profile profile, ToolSpec tool); }   // allow / deny(reason)
-public interface SandboxChecker { SandboxDecision check(Profile profile, ToolSpec tool, JsonNode input); }
+public interface SandboxChecker {
+    SandboxDecision check(Profile profile, ToolSpec tool, JsonNode input);
+    /** HTTP 重定向的每一跳都调用；规则与 check 中的域名校验相同。 */
+    SandboxDecision checkRedirect(Profile profile, ToolSpec tool, java.net.URI target);
+}
 
 /** 唯一的 Tool 执行入口：a 查找 → b 授权 → c 校验 → d 执行 → e 记录 → f 回填。永不抛异常。 */
 public final class ToolExecutor { public ToolResult execute(ToolCall call, ToolContext ctx) { … } }

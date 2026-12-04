@@ -142,6 +142,7 @@ providers:
 - **每次调用都写一条 `llm_calls` 记录**：Provider、模型、Token、延迟、状态。
 - **故障处理**：
   - 失败统一包装成 `ProviderException`，对外返回 503；
+  - 适配层不做隐式重试（每次尝试都对应一条 `llm_calls` 记录）；单次请求超时由 Provider 的可选 `timeout` 配置（默认 60 秒）；
   - 核心阶段不做 fallback，但 Profile 中预留了 `provider.fallback` 字段。
 
 ---
@@ -157,7 +158,7 @@ providers:
 | `AgentService` | 统一入口，接收 `AgentRequest(profile, sessionId, message)`，返回 `AgentResponse(content, iterations, toolCalls, traceId, stopReason)`。请求带了 `sessionId` 就直接用；没带（CLI 场景）就按 `(channel, user, profile)` 查找活跃 Session，找不到再新建 |
 | `ReActLoop` | 核心循环，几十行代码。负责迭代计数、截止时间检查、消息累积 |
 | `PromptBuilder` | 按 1.3 的顺序拼出 system 部分，再加上近 N 轮对话历史和当前 Profile 可用的 Tool 定义 |
-| `ToolExecutor` | 按图中 a–f 六步执行 Tool 调用。`retryable` 错误按指数退避最多重试 3 次；任何异常都转成 `ToolResult`，不让异常抛出循环 |
+| `ToolExecutor` | 按图中 a–f 六步执行 Tool 调用。`retryable` 错误按指数退避（200 ms × 2ⁿ）最多重试 3 次；单次执行超过 `agent.tool_timeout`（默认 30 秒）记为超时；任何异常都转成 `ToolResult`，不让异常抛出循环 |
 
 循环步骤（与图对应）：
 
@@ -263,7 +264,7 @@ crm:
 |---|---|
 | 文件 | 先标准化路径，再用 `toRealPath` 解析符号链接，结果必须落在允许的根目录内，防止 `../` 和符号链接逃逸；单个文件有大小上限 |
 | Shell | **不经过 `bash -c`**，用 `ProcessBuilder` 按参数数组直接执行；第一个参数必须在命令白名单内；拒绝 `; \| & $( ` 和重定向等元字符；有超时，输出上限 64KB |
-| HTTP | 只允许 http / https；主机名按通配符匹配白名单；**手动跟随重定向**，每一跳都重新校验；响应体有大小上限 |
+| HTTP | 只允许 http / https；主机名按通配符匹配白名单；**手动跟随重定向**，每一跳由 HTTP Tool 调 `SandboxChecker.checkRedirect` 重新校验（白名单逻辑不写在 Tool 里）；响应体有大小上限 |
 
 ---
 
