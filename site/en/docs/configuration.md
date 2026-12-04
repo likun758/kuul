@@ -27,7 +27,7 @@ server:
   port: 8080
   tls:                   # optional built-in HTTPS, off by default
     enabled: false
-    cert: ./certs/server.crt
+    cert: ./certs/server.crt   # relative to .kuul/ (sandbox paths are relative to its parent)
     key: ./certs/server.key
     # or keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
   cors:                  # optional, off by default; exact origins scheme://host[:port] only, no * or paths

@@ -27,7 +27,7 @@ server:
   port: 8080
   tls:                   # 可选的内置 HTTPS，默认关闭
     enabled: false
-    cert: ./certs/server.crt
+    cert: ./certs/server.crt   # 相对路径以 .kuul/ 为基准（sandbox 的路径则以 .kuul/ 的上一级为基准）
     key: ./certs/server.key
     # 或 keystore: ./certs/kuul.p12 + keystore_password: ${KUUL_TLS_KEYSTORE_PASSWORD}
   cors:                  # 可选，默认关闭；只接受精确来源 scheme://host[:port]，不接受 * 和路径

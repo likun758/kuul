@@ -14,6 +14,14 @@
     <description>Picocli command-line entry.</description>
 
     <dependencies>
+        <!-- The standalone -exec.jar has no logging backend: without one SLF4J warns on every light
+             command. Optional, so it is shaded into -exec.jar but never reaches kuul-boot, which
+             logs through Logback. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-nop</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>io.kuul</groupId>
             <artifactId>kuul-core</artifactId>

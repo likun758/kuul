@@ -169,14 +169,14 @@ description: "Task list for kuul core runtime (five capabilities + governance ba
 ### Tests for User Story 3 ⚠️ 先写、先失败
 
 - [x] T071 [P] [US3] Write `FileLongTermMemoryTest` in `kuul-memory/src/test/java/io/kuul/memory/FileLongTermMemoryTest.java`: path is `memory/<profile>/<userKey>/MEMORY.md`; append adds/reuses the date heading; concurrent appends from 20 virtual threads lose nothing; `load` keeps the last 4000 chars on a line boundary; keyword `recall` is case-insensitive and returns the date heading; `SEMANTIC` throws; a crafted scope cannot escape `memory/` (data-model.md `Memory` format and limits)
-- [x] T072 [P] [US3] Write `MemoryToolsTest` in `kuul-memory/src/test/java/io/kuul/memory/MemoryToolsTest.java`: both tools run through `ToolExecutor`, are denied when not granted, and produce audit + invocation records
+- [x] T072 [P] [US3] Write `MemoryToolsTest` in `kuul-tool/src/test/java/io/kuul/tool/builtin/MemoryToolsTest.java` (moved from `kuul-memory` 2026-12-04): both tools run through `ToolExecutor`, are denied when not granted, and produce audit + invocation records
 - [x] T073 [P] [US3] Write `MemoryServiceImplTest` in `kuul-memory/src/test/java/io/kuul/memory/MemoryServiceImplTest.java`: `context(session)` returns truncated history plus the memory of the session's (profile, user); a write is visible on the very next call (no cache)
 
 ### Implementation for User Story 3
 
 - [x] T074 [US3] Implement `FileLongTermMemory` (in-process lock per scope + `FileChannel.lock`; data-model.md `Memory.append` date-heading format and same-day reuse, `Memory.load` last 4000 chars on a line boundary, `Memory.recall` KEYWORD only) in `kuul-memory/src/main/java/io/kuul/memory/FileLongTermMemory.java`
 - [x] T075 [US3] Implement `MemoryServiceImpl` in `kuul-memory/src/main/java/io/kuul/memory/MemoryServiceImpl.java`
-- [x] T076 [US3] Implement `MemoryTools` (`save_memory`, `recall_memory`, LOW risk, scope taken from `ToolContext`, never from tool arguments) in `kuul-memory/src/main/java/io/kuul/memory/MemoryTools.java`
+- [x] T076 [US3] Implement `MemoryTools` (`save_memory`, `recall_memory`, LOW risk, scope taken from `ToolContext`, never from tool arguments) in `kuul-tool/src/main/java/io/kuul/tool/builtin/MemoryTools.java` (moved from `kuul-memory` 2026-12-04 to keep every Tool in `kuul-tool`, constitution; the memory capability stays in `kuul-memory`)
 - [x] T077 [US3] Add memory-slot assertions to `kuul-core/src/test/java/io/kuul/core/engine/PromptBuilderTest.java` and make them pass in `kuul-core/src/main/java/io/kuul/core/engine/PromptBuilder.java` (memory injected after Skills, before history; all US-2 tests still green)
 - [x] T078 [US3] Wire `MemoryServiceImpl` and register `MemoryTools` in `kuul-boot/src/main/java/io/kuul/boot/KuulConfiguration.java`; grant `save_memory`, `recall_memory` in `kuul-cli/src/main/resources/workspace-template/profiles/default.yaml`
 - [x] T079 [US3] Write `Demo2MemoryAcrossRestartE2ETest` (two Spring contexts sharing one workspace; second user and second profile do not see the memory) in `kuul-boot/src/test/java/io/kuul/e2e/Demo2MemoryAcrossRestartE2ETest.java`
@@ -279,12 +279,16 @@ description: "Task list for kuul core runtime (five capabilities + governance ba
 
 **Purpose**: 文档、站点状态、最终验收。
 
-- [ ] T134 [P] Update quick start with the real commands, HTTPS (built-in TLS and an Nginx reverse-proxy example, warning about plain-HTTP API keys) in `site/docs/quick-start.md` and `site/en/docs/quick-start.md`
-- [ ] T135 [P] Switch implemented features from `设计目标` / `design target` badges to `可用` / `available` across `site/docs/` and `site/en/docs/` (zh and en together)
-- [ ] T136 [P] Update `README.md` getting-started section to match the shipped CLI
-- [ ] T136a [P] Add a `Dockerfile` (JRE 21+, runs `kuul.jar serve`, workspace as a volume, secrets only via env) at the repo root and a "Docker" section in `site/docs/quick-start.md` and `site/en/docs/quick-start.md` (spec FR-047; checked in T137)
+- [x] T134 [P] Update quick start with the real commands, HTTPS (built-in TLS and an Nginx reverse-proxy example, warning about plain-HTTP API keys) in `site/docs/quick-start.md` and `site/en/docs/quick-start.md`
+- [x] T135 [P] Switch implemented features from `设计目标` / `design target` badges to `可用` / `available` across `site/docs/` and `site/en/docs/` (zh and en together)
+- [x] T136 [P] Update `README.md` getting-started section to match the shipped CLI
+- [x] T136a [P] Add a `Dockerfile` (JRE 21+, runs `kuul.jar serve`, workspace as a volume, secrets only via env) at the repo root and a "Docker" section in `site/docs/quick-start.md` and `site/en/docs/quick-start.md` (spec FR-047; checked in T137)
 - [ ] T137 Run every section of [quickstart.md](quickstart.md) by hand on a clean machine (including the Docker run from T136a), time a newcomer setup against SC-007, and fix gaps in `specs/001-core-runtime/quickstart.md`
-- [ ] T138 Run `/speckit-analyze` and the full `scripts/verify.sh`, then the `kuul-reviewer` subagent on the whole branch; record outcomes in `docs/loop/STATE.md`
+  - 部分完成（2026-12-04）：SC-007 仍缺证据——需要一名新手在全新机器上按快速开始计时，未做。已做的：在本机的全新空目录里（非全新机器）用真实 DeepSeek 跑了 US-2、US-3、US-5 三节与 Docker：全部通过。命令耗时：构建含测试 94 s（依赖已缓存，冷缓存下载时间未测）、`init` < 1 s、首轮对话 13 s、`serve` 启动约 4 s；按快速开始操作远低于 SC-007 的 30 分钟，但执行者不是新手。US-4 一节依赖仓库内测试 MCP Server，由 `Demo3SkillMcpE2ETest` 覆盖，未手动跑。
+  - 修复：`alias` 改为绝对路径；`audit tail` 的预期写明 `policy_denied` 只在有 Tool 被拒时出现；写明 TLS 路径相对 `.kuul/`；补 Docker 一节；`init` 不再把 Flyway 的 INFO 日志和 SLF4J 警告打到终端（`KuulMain` 在 Spring 接管前把 Logback 根级别设为 WARN，`-exec.jar` 打入可选的 `slf4j-nop`，见 T137a）。
+- [x] T137a Light commands print only their own output: `KuulMain` sets the Logback root to WARN before Spring takes over (`kuul-boot/src/main/java/io/kuul/boot/KuulMain.java`, test `KuulMainTest`); `slf4j-nop` as an optional dependency of `kuul-cli` for `-exec.jar` (`kuul-cli/pom.xml`). Found in T137.
+- [x] T138 Run `/speckit-analyze` and the full `scripts/verify.sh`, then the `kuul-reviewer` subagent on the whole branch; record outcomes in `docs/loop/STATE.md`
+  - 2026-12-04：verify 24/0/0；`kuul-reviewer` PASS（7 条非阻塞，已修 Docker 端口只发布到本机 + TLS 指引、TLS 端口拒绝明文 HTTP 的测试、T137 改回未完成、补 T137a、STATE 更新）；analyze：1 CRITICAL（宪章第 106 行与 `MemoryTools` 所在模块；用户决定搬进 `kuul-tool`，已完成）、2 HIGH（Kimi 真实冒烟、4 小时压测未跑）、其余 MEDIUM / LOW 见 STATE。
 
 ---
 

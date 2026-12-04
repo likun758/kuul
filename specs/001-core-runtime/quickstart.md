@@ -9,7 +9,7 @@
 export JAVA_HOME=~/Tools/Language/JVM/jdk-21.0.8.jdk/Contents/Home
 ./mvnw package                 # 编译、全部测试、打包 → kuul-boot/target/kuul.jar
 scripts/verify.sh              # 宪章守卫 + Maven verify + 站点构建
-alias kuul='java -jar kuul-boot/target/kuul.jar'
+alias kuul="java -jar $PWD/kuul-boot/target/kuul.jar"   # 绝对路径：下文会 cd 到别的目录
 ```
 
 真实模型冒烟测试单独执行，不进 CI，需要 `DEEPSEEK_API_KEY` 和 `MOONSHOT_API_KEY`。打 tag `us-1` 前两个都必须通过；未设置时测试显示"已跳过"，不能写成通过。
@@ -74,12 +74,24 @@ curl -s -X DELETE -H "$H" localhost:8080/api/v1/sessions/$S | jq .status        
 for p in info profiles tools "memory?profile=default&userId=alice"; do curl -s -H "$H" "localhost:8080/api/v1/$p"; done
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer wrong' localhost:8080/api/v1/info   # 401
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/api/v1/health                                  # 200
-kuul audit tail -n 20                                  # 能看到 unauthorized 与 policy_denied
+kuul audit tail -n 20                                  # 能看到 api_access 的 ok 与 unauthorized；policy_denied 只在有 Tool 被拒时出现（见 US-2 负面用例）
 sqlite3 .kuul/data/kuul.db 'select count(*) from llm_calls; select status,count(*) from tool_invocations group by 1;'
 ```
 
-重启恢复：停服务 → 再 `kuul serve` → `GET /sessions/$S` 历史完整。HTTPS：在 `kuul.yaml` 打开 `server.tls` 后用 `curl --cacert` 访问。
+重启恢复：停服务 → 再 `kuul serve` → `GET /sessions/$S` 历史完整。HTTPS：证书放 `.kuul/certs/`（TLS 路径相对 `.kuul/`），在 `kuul.yaml` 打开 `server.tls` 后用 `curl --cacert .kuul/certs/server.crt https://localhost:8080/...` 访问；同一端口的明文 HTTP 返回 400。
 自动化：`Demo4RestSessionE2ETest`、`Demo5GovernanceE2ETest`。压测：`LoadTestMain` → `perf-report.md`（未达标不阻塞，见 spec 澄清 Q2）。
+
+## Docker（FR-047）
+
+```bash
+./mvnw package && docker build -t kuul .
+docker volume create kuul-data
+docker run --rm -v kuul-data:/srv/kuul kuul init
+docker run -d --name kuul -p 127.0.0.1:8080:8080 -v kuul-data:/srv/kuul -e DEEPSEEK_API_KEY -e KUUL_API_KEYS kuul
+curl -s localhost:8080/api/v1/health                   # UP
+docker exec kuul id                                    # uid=…(kuul)，非 root
+docker rm -f kuul && docker volume rm kuul-data        # 清理
+```
 
 ## 收口检查
 
